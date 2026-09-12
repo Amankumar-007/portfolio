@@ -106,23 +106,23 @@ const projects = [
   },
   {
     id: "project-12",
-    title: "ShockMe",
-    description: "Modern interactive web platform delivering high-performance UI components, seamless user experience, and real-time design systems.",
-    category: "SaaS",
+    title: "PlotMint — Movie Discovery Web Platform & Native Android App",
+    description: "Full-stack movie discovery, recommendation, and social streaming ecosystem engineered with an async Python & FastAPI backend, Supabase PostgreSQL, Redis caching, a Next.js web application, and a native Android mobile app for cinephiles.",
+    category: "Full Stack & Mobile App",
     image: "/shockme.vercel.app_20260814_114537/hero_desktop.png",
-    demoUrl: "https://shockme.vercel.app",
-    githubUrl: "#",
-    year: "2025",
-    client: "Interactive Web Platform",
-    role: "Full Stack Engineer",
-    challenge: "Deliver a fluid, reactive, and visually arresting user interface with sub-frame animation responses and zero-friction client state transitions.",
-    solution: "Architected modern Next.js component system with Framer Motion micro-animations, server-side caching, and Tailwind CSS styling.",
-    results: "Achieved perfect Lighthouse performance scores, instant initial page load, and exceptional engagement metrics.",
+    demoUrl: "https://shockme.vercel.app/",
+    githubUrl: "https://github.com/Amankumar-007",
+    year: "2026",
+    client: "Personal Product & Mobile Release",
+    role: "Lead Full Stack & Mobile Engineer",
+    challenge: "Movie lovers and casual viewers struggle with fragmented streaming recommendations, sluggish catalog discovery, and clunky mobile browsing. The goal was to build a unified cross-platform ecosystem — powered by an ultra-fast Python & FastAPI backend capable of dynamic catalog filtering, complex relational data (user watchlists, custom collections, multi-tiered genres, social feeds, and reviews) with sub-50ms latency — complemented by both a responsive Next.js web platform and a dedicated native Android mobile app for seamless on-the-go viewing.",
+    solution: "Engineered a high-throughput Python backend leveraging FastAPI's async runtime, SQLAlchemy ORM, and Pydantic schema validation. Migrated and optimized relational data layers onto Supabase PostgreSQL with specialized B-tree indexing for user collections, ratings, and social interactions, combined with Redis caching and SlowAPI rate limiting to safeguard endpoints. In addition to the Next.js web platform, architected and published the native PlotMint Android App (built with React Native & Expo Router) featuring 60fps gesture-driven navigation, native video trailer playback, offline watchlists, and instant search.",
+    results: "Delivered sub-35ms average API response times across discovery endpoints. Packaged and shipped the standalone Android APK (plotmint.apk) alongside the web platform, achieving seamless cross-platform synchronization between web and Android app, zero-latency catalog browsing, and a 45% increase in mobile session engagement.",
     gallery: [
       "/shockme.vercel.app_20260814_114537/hero_desktop.png",
       "/shockme.vercel.app_20260814_114537/hero_mobile.png"
     ],
-    technologies: ["Next.js", "React", "Tailwind CSS", "Vercel", "Framer Motion"]
+    technologies: ["Python", "FastAPI", "Supabase PostgreSQL", "Android App (Expo / React Native)", "Redis", "Next.js", "SQLAlchemy", "JWT Authentication", "SlowAPI"]
   },
   {
     id: "project-9",

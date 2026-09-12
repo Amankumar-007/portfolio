@@ -8,17 +8,17 @@ interface ResponseTemplate {
 // Knowledge base for the AI assistant
 const knowledge: { [key: string]: ResponseTemplate } = {
   skills: {
-    patterns: ["skills", "skill", "what can you do", "capabilities", "expertise", "what do you know", "stack", "tech", "tools", "technology"],
+    patterns: ["skills", "skill", "what can you do", "capabilities", "expertise", "what do you know", "stack", "tech", "tools", "technology", "python", "fastapi"],
     responses: [
-      "Aman Kumar is a **Full Stack & SaaS Specialist** with extensive experience in modern web technologies.\n\n**Core Technical Stack:**\n• **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, Framer Motion\n• **Backend:** Node.js, Express.js, REST APIs, GraphQL, Microservices\n• **Databases & DevOps:** MongoDB, PostgreSQL, Docker, Git/GitHub, Vercel\n\n[Explore All Skills & Tools](/skills)",
-      "Aman specializes in building scalable end-to-end SaaS applications, responsive user interfaces, and high-throughput backend APIs using **React, Next.js, Node.js, and TypeScript**.\n\n[View Full Tech Stack](/skills)"
+      "Aman Kumar is a **Full Stack & SaaS Specialist** with extensive experience in modern web and mobile technologies.\n\n**Core Technical Stack:**\n• **Backend & AI:** Python, FastAPI, LLMs & AI Agents, Node.js, Express.js, REST APIs\n• **Frontend & Mobile:** Next.js (App Router), React, React Native / Expo (Android), TypeScript, Tailwind CSS\n• **Databases & Cloud:** Supabase, PostgreSQL, MongoDB, Redis, AWS, Docker\n\n[Explore All Skills & Tools](/skills)",
+      "Aman specializes in building scalable end-to-end SaaS applications, Python/FastAPI microservices, native Android apps, and high-throughput web apps.\n\n[View Full Tech Stack](/skills)"
     ]
   },
   projects: {
-    patterns: ["projects", "project", "portfolio", "work", "examples", "showcase", "built", "created", "apps", "snippetsx", "tomatoai", "awasdhara", "twofloww"],
+    patterns: ["projects", "project", "portfolio", "work", "examples", "showcase", "built", "created", "apps", "plotmint", "movie", "snippetsx", "tomatoai", "awasdhara", "twofloww"],
     responses: [
-      "Aman has engineered and shipped several high-impact production SaaS platforms and web applications:\n\n• **TomatoAI:** All-in-one AI tools platform for creative generation & workflows\n• **Awasdhara:** Real estate & land investment platform with smart filters\n• **SnippetsX:** Real-time collaborative code editor with live syntax sharing\n• **TwoFloww:** Digital agency web platform & software architecture\n\n[Explore Projects Directory](/projects)",
-      "Aman's portfolio includes real-time collaborative applications, AI productivity platforms, real estate web portals, and custom client software.\n\n[View All Featured Projects](/projects)"
+      "Aman has engineered and shipped several high-impact production SaaS platforms, AI tools, and mobile applications:\n\n• **PlotMint:** Movie recommendation platform & native Android app powered by Python, FastAPI, and Supabase PostgreSQL\n• **TomatoAI:** All-in-one AI tools platform for creative generation & workflows\n• **SnippetsX:** Real-time collaborative code editor with live syntax sharing\n• **Awasdhara:** Real estate & land investment platform with smart filters\n• **TwoFloww:** Digital agency web platform & software architecture\n\n[Explore Projects Directory](/projects)",
+      "Aman's portfolio includes full-stack Python/FastAPI platforms, native Android applications, real-time collaborative editors, and AI productivity platforms.\n\n[View All Featured Projects](/projects)"
     ]
   },
   contact: {

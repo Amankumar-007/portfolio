@@ -33,7 +33,7 @@ export default function ProjectsPageClient() {
     return projects.filter((p) => p.category === activeCategory);
   }, [projects, activeCategory]);
 
-  // Featured showcase projects for the top view & dock (ShockMe, SnippetsX, TomatoAI, Awasdhara)
+  // Featured showcase projects for the top view & dock (PlotMint, SnippetsX, TomatoAI, Awasdhara)
   const dockProjects = useMemo(() => {
     const showcaseIds = ["project-12", "project-9", "project-5", "project-10"];
     const list = projects.filter((p) => showcaseIds.includes(p.id));

@@ -17,16 +17,16 @@ export interface Project {
 export const getAllProjects = (): Project[] => [
   {
     id: "project-12",
-    title: "ShockMe",
-    description: "Modern interactive web platform delivering high-performance UI components, seamless user experience, and real-time design systems.",
-    category: "SaaS",
+    title: "PlotMint — Movie Platform & Native Android App",
+    description: "High-performance movie discovery, personalized recommendation, and social streaming platform built with an asynchronous Python & FastAPI backend, Supabase PostgreSQL database, and Redis caching. Along with the modern Next.js responsive web application, includes a dedicated native Android mobile application (built with Expo / React Native) featuring gesture navigation, offline watchlists, and instant trailer playback.",
+    category: "Full Stack",
     screenshots: [
-      { url: "/shockme.vercel.app_20260814_114537/hero_desktop.png", alt: "ShockMe — Desktop View" },
-      { url: "/shockme.vercel.app_20260814_114537/hero_mobile.png", alt: "ShockMe — Mobile View" }
+      { url: "/shockme.vercel.app_20260814_114537/hero_desktop.png", alt: "PlotMint — Movie Platform Web View" },
+      { url: "/shockme.vercel.app_20260814_114537/hero_mobile.png", alt: "PlotMint — Native Android App & Mobile View" }
     ],
-    year: "2025",
-    tags: ["Next.js", "React", "Tailwind CSS", "Vercel", "Web App"],
-    link: "https://shockme.vercel.app",
+    year: "2026",
+    tags: ["Python", "FastAPI", "Supabase", "PostgreSQL", "Android App (APK)", "React Native", "Redis", "Next.js"],
+    link: "https://shockme.vercel.app/",
     featured: true
   },
   {

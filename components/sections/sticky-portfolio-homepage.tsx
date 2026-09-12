@@ -22,7 +22,8 @@ import {
   Award,
   HelpCircle,
   Code2,
-  Check
+  Check,
+  Brain
 } from "lucide-react";
 import {
   AnimatedNumber,
@@ -59,8 +60,8 @@ interface ToolItem {
 const recentProjects: ProjectItem[] = [
   {
     id: "project-12",
-    title: "ShockMe",
-    subtitle: "Modern Web Platform & Digital Experience",
+    title: "PlotMint",
+    subtitle: "Python & FastAPI Movie Discovery Platform, Supabase PostgreSQL, & Android App",
     thumbImage: "/shockme.vercel.app_20260814_114537/hero_desktop.png",
     link: "/projects/project-12"
   },
@@ -89,11 +90,35 @@ const recentProjects: ProjectItem[] = [
 
 const premiumTools: ToolItem[] = [
   {
-    id: "react",
-    name: "React",
-    subtitle: "Frontend UI Library",
+    id: "python",
+    name: "Python",
+    subtitle: "Backend & AI Runtime",
     icon: (
-      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt="React" width={24} height={24} className="w-6 h-6 object-contain" />
+      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" alt="Python" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
+    )
+  },
+  {
+    id: "fastapi",
+    name: "FastAPI",
+    subtitle: "High-Perf Async APIs",
+    icon: (
+      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/fastapi/fastapi-original.svg" alt="FastAPI" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
+    )
+  },
+  {
+    id: "ai-agents",
+    name: "LLMs & AI Agents",
+    subtitle: "Autonomous Agents & RAG",
+    icon: (
+      <Brain className="w-6 h-6 text-purple-400" />
+    )
+  },
+  {
+    id: "postgresql",
+    name: "PostgreSQL",
+    subtitle: "Supabase & Relational DB",
+    icon: (
+      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg" alt="PostgreSQL" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
     )
   },
   {
@@ -101,6 +126,14 @@ const premiumTools: ToolItem[] = [
     name: "Next.js",
     subtitle: "React Framework",
     icon: <NextJsIcon />
+  },
+  {
+    id: "react",
+    name: "React",
+    subtitle: "Frontend UI Library",
+    icon: (
+      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" alt="React" width={24} height={24} className="w-6 h-6 object-contain" />
+    )
   },
   {
     id: "typescript",
@@ -119,27 +152,11 @@ const premiumTools: ToolItem[] = [
     )
   },
   {
-    id: "express",
-    name: "Express.js",
-    subtitle: "REST API Framework",
+    id: "docker",
+    name: "Docker",
+    subtitle: "Container Runtime",
     icon: (
-      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/express/express-original.svg" alt="Express" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
-    )
-  },
-  {
-    id: "mongodb",
-    name: "MongoDB",
-    subtitle: "Document Database",
-    icon: (
-      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg" alt="MongoDB" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
-    )
-  },
-  {
-    id: "postgresql",
-    name: "PostgreSQL",
-    subtitle: "Relational Database",
-    icon: (
-      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg" alt="PostgreSQL" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
+      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" alt="Docker" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
     )
   },
   {
@@ -151,35 +168,19 @@ const premiumTools: ToolItem[] = [
     )
   },
   {
-    id: "docker",
-    name: "Docker",
-    subtitle: "Container Runtime",
+    id: "mongodb",
+    name: "MongoDB",
+    subtitle: "Document Database",
     icon: (
-      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" alt="Docker" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
+      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg" alt="MongoDB" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
     )
   },
   {
     id: "aws",
     name: "AWS",
-    subtitle: "Cloud Services (EC2, S3)",
+    subtitle: "Cloud Infrastructure",
     icon: (
       <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/amazonwebservices/amazonwebservices-original.svg" alt="AWS" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
-    )
-  },
-  {
-    id: "tailwindcss",
-    name: "Tailwind CSS",
-    subtitle: "Utility Styling",
-    icon: (
-      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tailwindcss/tailwindcss-original.svg" alt="Tailwind" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
-    )
-  },
-  {
-    id: "git",
-    name: "Git & GitHub",
-    subtitle: "Version Control",
-    icon: (
-      <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" alt="Git" width={24} height={24} unoptimized className="w-6 h-6 object-contain" />
     )
   }
 ];
@@ -582,7 +583,7 @@ export default function StickyPortfolioHomepage() {
 
               <FadeInView delay={0.22}>
                 <p className="text-sm sm:text-lg text-[#888888] max-w-xl leading-relaxed mb-8 sm:mb-12 font-normal">
-                  Full Stack Engineer with 2+ years shipping production web applications end to end — React and Next.js interfaces, Node.js and Express APIs, MongoDB and SQL data layers deployed on AWS. Currently building developer tools and high-performance products.
+                  Full Stack Engineer with 2+ years shipping production web applications end to end — Python & FastAPI backends, LLMs & AI agents, React and Next.js interfaces, Node.js and Express APIs, MongoDB and PostgreSQL data layers deployed on AWS. Currently building developer tools and high-performance products.
                 </p>
               </FadeInView>
 
@@ -661,8 +662,8 @@ export default function StickyPortfolioHomepage() {
                   </div>
 
                   <div className="relative z-10">
-                    <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight uppercase leading-[1.15] max-w-[240px]">
-                      REACT, NODE.JS, <br /> NEXT.JS, MONGODB
+                    <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight uppercase leading-[1.15] max-w-[260px]">
+                      PYTHON, FASTAPI, <br /> LLMS, POSTGRESQL
                     </h3>
                   </div>
 
