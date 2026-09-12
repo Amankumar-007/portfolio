@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useInView, useSpring, useTransform } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 
 /* ─────────────────────────────────────────────────
    AnimatedNumber
-   Counts up from 0 → target when element enters viewport
+   Counts up from 0 → target when element enters viewport.
+   Initializes with target value to guarantee mobile/SSR
+   never displays stuck '0' experience or stats.
 ───────────────────────────────────────────────── */
 interface AnimatedNumberProps {
   value: number;
@@ -19,23 +21,57 @@ export function AnimatedNumber({
   value,
   prefix = "",
   suffix = "",
-  duration = 1.8,
+  duration = 1.2,
   className = "",
 }: AnimatedNumberProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-60px" });
-  const spring = useSpring(0, { duration: duration * 1000, bounce: 0 });
-  const display = useTransform(spring, (v) => Math.round(v));
-  const [count, setCount] = useState(0);
+  // Trigger earlier with positive bottom margin so mobile devices start animating smoothly
+  const inView = useInView(ref, { once: true, margin: "0px 0px 80px 0px" });
+  // Start with target value so SSR and slow mobile connections never render '0'
+  const [count, setCount] = useState(value);
+  const [hasAnimated, setHasAnimated] = useState(false);
 
   useEffect(() => {
-    if (inView) spring.set(value);
-  }, [inView, spring, value]);
+    if (hasAnimated) return;
 
-  useEffect(() => {
-    const unsub = display.on("change", (v) => setCount(v));
-    return unsub;
-  }, [display]);
+    if (inView) {
+      setHasAnimated(true);
+      setCount(0);
+
+      let startTime: number | null = null;
+      let animationFrameId: number;
+      const animDuration = Math.max(duration * 1000, 400);
+
+      const step = (timestamp: number) => {
+        if (!startTime) startTime = timestamp;
+        const progress = Math.min((timestamp - startTime) / animDuration, 1);
+        // Snappy easeOutCubic: 1 - (1 - progress)^3
+        const ease = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(ease * value);
+        setCount(current);
+
+        if (progress < 1) {
+          animationFrameId = requestAnimationFrame(step);
+        } else {
+          setCount(value);
+        }
+      };
+
+      animationFrameId = requestAnimationFrame(step);
+
+      return () => {
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      };
+    }
+
+    // Safety fallback: if inView doesn't trigger within 700ms on mobile,
+    // guarantee the value is firmly set to the real value
+    const timer = setTimeout(() => {
+      setCount(value);
+    }, 700);
+
+    return () => clearTimeout(timer);
+  }, [inView, hasAnimated, value, duration]);
 
   return (
     <span ref={ref} className={className}>
@@ -66,7 +102,7 @@ export function FadeInView({
   once = true,
 }: FadeInViewProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once, margin: "-60px" });
+  const inView = useInView(ref, { once, margin: "0px 0px -20px 0px" });
 
   const initial = {
     opacity: 0,
@@ -103,7 +139,7 @@ export function StaggerContainer({
   staggerDelay = 0.1,
 }: StaggerContainerProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-60px" });
+  const inView = useInView(ref, { once: true, margin: "0px 0px -20px 0px" });
 
   return (
     <motion.div

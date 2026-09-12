@@ -570,19 +570,19 @@ export default function StickyPortfolioHomepage() {
             <section id="hero" className="scroll-mt-28">
               <div className="select-none mb-6">
                 <FadeInView delay={0}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl lg:text-7xl xl:text-8xl font-black text-white uppercase tracking-tight leading-[0.88] block font-poppins ultra-heavy">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl lg:text-7xl xl:text-8xl font-black text-white uppercase tracking-tight leading-[0.88] block font-poppins ultra-heavy">
                     FULL STACK
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.12}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl lg:text-7xl xl:text-8xl font-black text-[#262628] uppercase tracking-tight leading-[0.88] block font-poppins ultra-heavy">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl lg:text-7xl xl:text-8xl font-black text-zinc-500 uppercase tracking-tight leading-[0.88] block font-poppins ultra-heavy">
                     ENGINEER
                   </h2>
                 </FadeInView>
               </div>
 
               <FadeInView delay={0.22}>
-                <p className="text-sm sm:text-lg text-[#888888] max-w-xl leading-relaxed mb-8 sm:mb-12 font-normal">
+                <p className="text-base sm:text-lg text-zinc-400 max-w-xl leading-relaxed mb-8 sm:mb-12 font-normal">
                   Full Stack Engineer with 2+ years shipping production web applications end to end — Python & FastAPI backends, LLMs & AI agents, React and Next.js interfaces, Node.js and Express APIs, MongoDB and PostgreSQL data layers deployed on AWS. Currently building developer tools and high-performance products.
                 </p>
               </FadeInView>
@@ -591,28 +591,28 @@ export default function StickyPortfolioHomepage() {
               <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-8 pb-10 sm:pb-12 border-b border-zinc-900/80 mb-10 sm:mb-12">
                 <StaggerContainer className="grid grid-cols-3 gap-3 sm:gap-10" staggerDelay={0.15}>
                   <motion.div variants={staggerChild}>
-                    <div className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-poppins">
+                    <div className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-poppins">
                       +<AnimatedNumber value={2} duration={1.2} />
                     </div>
-                    <div className="text-[10px] sm:text-[11px] font-bold text-zinc-500 uppercase tracking-wider mt-1.5 leading-tight font-poppins">
+                    <div className="text-[11px] sm:text-xs font-bold text-zinc-400 uppercase tracking-wider mt-1.5 leading-tight font-poppins">
                       YEARS OF<br />EXPERIENCE
                     </div>
                   </motion.div>
 
                   <motion.div variants={staggerChild}>
-                    <div className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-poppins">
+                    <div className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-poppins">
                       +<AnimatedNumber value={11} duration={1.6} />
                     </div>
-                    <div className="text-[10px] sm:text-[11px] font-bold text-zinc-500 uppercase tracking-wider mt-1.5 leading-tight font-poppins">
+                    <div className="text-[11px] sm:text-xs font-bold text-zinc-400 uppercase tracking-wider mt-1.5 leading-tight font-poppins">
                       PROJECTS<br />COMPLETED
                     </div>
                   </motion.div>
 
                   <motion.div variants={staggerChild}>
-                    <div className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-poppins">
+                    <div className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-poppins">
                       +<AnimatedNumber value={15} duration={1.8} />
                     </div>
-                    <div className="text-[10px] sm:text-[11px] font-bold text-zinc-500 uppercase tracking-wider mt-1.5 leading-tight font-poppins">
+                    <div className="text-[11px] sm:text-xs font-bold text-zinc-400 uppercase tracking-wider mt-1.5 leading-tight font-poppins">
                       TECHNOLOGIES<br />MASTERED
                     </div>
                   </motion.div>
@@ -685,7 +685,7 @@ export default function StickyPortfolioHomepage() {
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.1}>
-                  <h2 className="text-4xl xs:text-5xl sm:text-7xl xl:text-8xl font-black text-zinc-800/80 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
+                  <h2 className="text-4xl xs:text-5xl sm:text-7xl xl:text-8xl font-black text-zinc-500 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
                     PROJECTS
                   </h2>
                 </FadeInView>
@@ -714,12 +714,12 @@ export default function StickyPortfolioHomepage() {
             <section id="architecture" className="scroll-mt-28">
               <div className="select-none mb-10">
                 <FadeInView delay={0}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl xl:text-7xl font-extrabold text-white uppercase tracking-normal font-poppins leading-none block">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl xl:text-7xl font-extrabold text-white uppercase tracking-normal font-poppins leading-none block">
                     SYSTEM
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.1}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl xl:text-7xl font-extrabold text-zinc-800/80 uppercase tracking-normal font-poppins leading-none block">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl xl:text-7xl font-extrabold text-zinc-500 uppercase tracking-normal font-poppins leading-none block">
                     ARCHITECTURE
                   </h2>
                 </FadeInView>
@@ -824,12 +824,12 @@ export default function StickyPortfolioHomepage() {
             <section id="experience" className="scroll-mt-28">
               <div className="select-none mb-10">
                 <FadeInView delay={0}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl xl:text-7xl font-extrabold text-white uppercase tracking-normal font-poppins leading-none block">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl xl:text-7xl font-extrabold text-white uppercase tracking-normal font-poppins leading-none block">
                     WORK
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.1}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl xl:text-7xl font-extrabold text-zinc-800/80 uppercase tracking-normal font-poppins leading-none block">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl xl:text-7xl font-extrabold text-zinc-500 uppercase tracking-normal font-poppins leading-none block">
                     EXPERIENCE
                   </h2>
                 </FadeInView>
@@ -891,12 +891,12 @@ export default function StickyPortfolioHomepage() {
             <section id="tools" className="scroll-mt-28">
               <div className="select-none mb-10">
                 <FadeInView delay={0}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl xl:text-7xl font-extrabold text-white uppercase tracking-normal font-poppins leading-none block">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl xl:text-7xl font-extrabold text-white uppercase tracking-normal font-poppins leading-none block">
                     PREMIUM
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.1}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl xl:text-7xl font-extrabold text-zinc-800/80 uppercase tracking-normal font-poppins leading-none block">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl xl:text-7xl font-extrabold text-zinc-500 uppercase tracking-normal font-poppins leading-none block">
                     TOOLS
                   </h2>
                 </FadeInView>
@@ -913,12 +913,12 @@ export default function StickyPortfolioHomepage() {
             <section id="education" className="scroll-mt-28">
               <div className="select-none mb-10">
                 <FadeInView delay={0}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl xl:text-7xl font-extrabold text-white uppercase tracking-normal font-poppins leading-none block">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl xl:text-7xl font-extrabold text-white uppercase tracking-normal font-poppins leading-none block">
                     EDUCATION &
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.1}>
-                  <h2 className="text-3xl xs:text-4xl sm:text-6xl xl:text-7xl font-extrabold text-zinc-800/80 uppercase tracking-normal font-poppins leading-none block">
+                  <h2 className="text-4xl xs:text-5xl sm:text-6xl xl:text-7xl font-extrabold text-zinc-500 uppercase tracking-normal font-poppins leading-none block">
                     CREDENTIALS
                   </h2>
                 </FadeInView>
@@ -1020,7 +1020,7 @@ export default function StickyPortfolioHomepage() {
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.1}>
-                  <h2 className="text-4xl xs:text-5xl sm:text-7xl xl:text-8xl font-black text-zinc-800/80 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
+                  <h2 className="text-4xl xs:text-5xl sm:text-7xl xl:text-8xl font-black text-zinc-500 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
                     TESTIMONIALS
                   </h2>
                 </FadeInView>
@@ -1079,7 +1079,7 @@ export default function StickyPortfolioHomepage() {
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.1}>
-                  <h2 className="text-4xl xs:text-5xl sm:text-7xl xl:text-8xl font-black text-zinc-800/80 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
+                  <h2 className="text-4xl xs:text-5xl sm:text-7xl xl:text-8xl font-black text-zinc-500 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
                     THOUGHTS
                   </h2>
                 </FadeInView>
@@ -1134,7 +1134,7 @@ export default function StickyPortfolioHomepage() {
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.1}>
-                  <h2 className="text-4xl xs:text-5xl sm:text-7xl xl:text-8xl font-black text-zinc-800/80 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
+                  <h2 className="text-4xl xs:text-5xl sm:text-7xl xl:text-8xl font-black text-zinc-500 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
                     QUESTIONS
                   </h2>
                 </FadeInView>
@@ -1193,7 +1193,7 @@ export default function StickyPortfolioHomepage() {
                   </h2>
                 </FadeInView>
                 <FadeInView delay={0.1}>
-                  <h2 className="text-4xl xs:text-5xl sm:text-7xl font-black text-zinc-800/80 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
+                  <h2 className="text-4xl xs:text-5xl sm:text-7xl font-black text-zinc-500 uppercase tracking-tight font-poppins leading-[0.88] block ultra-heavy">
                     TOUCH
                   </h2>
                 </FadeInView>

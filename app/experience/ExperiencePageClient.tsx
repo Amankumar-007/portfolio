@@ -259,7 +259,7 @@ export default function ExperiencePageClient() {
                 <h2 className="text-5xl sm:text-6xl lg:text-7xl xl:text-8xl font-black text-white uppercase tracking-wide leading-[0.88] block">
                   WORK
                 </h2>
-                <h2 className="text-5xl sm:text-6xl lg:text-7xl xl:text-8xl font-black text-zinc-800/80 uppercase tracking-wide leading-[0.88] block">
+                <h2 className="text-5xl sm:text-6xl lg:text-7xl xl:text-8xl font-black text-zinc-500 uppercase tracking-wide leading-[0.88] block">
                   EXPERIENCE
                 </h2>
               </div>
