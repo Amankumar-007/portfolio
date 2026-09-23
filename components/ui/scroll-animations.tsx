@@ -29,13 +29,14 @@ export function AnimatedNumber({
   const inView = useInView(ref, { once: true, margin: "0px 0px 80px 0px" });
   // Start with target value so SSR and slow mobile connections never render '0'
   const [count, setCount] = useState(value);
-  const [hasAnimated, setHasAnimated] = useState(false);
+  // Ref (not state) so flipping it doesn't re-run the effect and cancel the animation
+  const hasAnimated = useRef(false);
 
   useEffect(() => {
-    if (hasAnimated) return;
+    if (hasAnimated.current) return;
 
     if (inView) {
-      setHasAnimated(true);
+      hasAnimated.current = true;
       setCount(0);
 
       let startTime: number | null = null;
@@ -71,7 +72,7 @@ export function AnimatedNumber({
     }, 700);
 
     return () => clearTimeout(timer);
-  }, [inView, hasAnimated, value, duration]);
+  }, [inView, value, duration]);
 
   return (
     <span ref={ref} className={className}>
