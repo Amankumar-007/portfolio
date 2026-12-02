@@ -21,24 +21,24 @@
   "staggeredStart": true,
   "staggerDelayMs": 800,
   "networkDelayMs": 0,
-  "targetCountry": "in",
+  "targetCountry": "all",
   "ga4Evasion": {
     "enabled": true,
     "simulateEngagement": true,
     "simulateScrolling": true,
     "simulateClicks": true,
     "handleCookieConsent": true,
-    "bounceRate": 0.02,
-    "stayTimePerPageMs": 90000,
-    "minSessionDuration": 210000,
-    "maxSessionDuration": 270000
+    "bounceRate": 0.22,
+    "stayTimePerPageMs": 150000,
+    "minSessionDuration": 1200000,
+    "maxSessionDuration": 80000
   },
   "targets": [
-    "https://twofloww.in",
-    "https://twofloww.in/about",
-    "https://twofloww.in/projects",
-    "https://twofloww.in/services",
-    "https://twofloww.in/contact",
-    "https://www.twofloww.in/project-detail?id=1"
+    "https://snippetsx.com/",
+    "https://snippetsx.com/",
+    "https://snippetsx.com/aman",
+    "https://snippetsx.com/yash",
+    "https://snippetsx.com/code-snippets",
+    "https://snippetsx.com/auth"
   ]
 }
