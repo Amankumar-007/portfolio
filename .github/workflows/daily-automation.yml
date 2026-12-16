@@ -2,34 +2,43 @@ name: Daily Puppeteer Automation & Traffic Engagement
 
 on:
   schedule:
-    # 10 waves spread across 24 hours (UTC times) totaling 167 cycles (~1,002 users/day across 6 targets)
-    - cron: '15 0 * * *'   # 05:45 AM IST -> 10 cycles (60 users)
-    - cron: '40 2 * * *'   # 08:10 AM IST -> 14 cycles (84 users)
-    - cron: '10 5 * * *'   # 10:40 AM IST -> 18 cycles (108 users)
-    - cron: '45 7 * * *'   # 01:15 PM IST -> 20 cycles (120 users)
-    - cron: '20 10 * * *'  # 03:50 PM IST -> 22 cycles (132 users)
-    - cron: '50 12 * * *'  # 06:20 PM IST -> 24 cycles (144 users)
-    - cron: '15 15 * * *'  # 08:45 PM IST -> 22 cycles (132 users)
-    - cron: '35 17 * * *'  # 11:05 PM IST -> 16 cycles (96 users)
-    - cron: '5 20 * * *'   # 01:35 AM IST -> 12 cycles (72 users)
-    - cron: '30 22 * * *'  # 04:00 AM IST -> 9 cycles (54 users)
-  
-  # Allows manually running the action anytime from GitHub Actions tab
+    # Runs every day automatically on GitHub cloud (even when your laptop is off)
+    # 04:30 UTC = 10:00 AM IST — sends 1,000 realistic users (~8+ min engagement each) across 5 parallel shards
+    - cron: '30 4 * * *'
+
+  # Allows manually triggering a run anytime from GitHub Actions UI/mobile
   workflow_dispatch:
     inputs:
-      cycles:
-        description: 'Number of visit cycles'
+      total_users:
+        description: 'Total realistic users across all 5 parallel runners'
         required: false
-        default: '5'
+        default: '1000'
       concurrency:
-        description: 'Parallel browser instances per cycle'
+        description: 'Parallel browsers per runner (recommended: 8 for 200 users/shard)'
         required: false
-        default: '6'
+        default: '8'
+      returning_ratio:
+        description: 'Fraction of visits to send as returning users (0-1)'
+        required: false
+        default: '0.35'
+      bounce_rate:
+        description: 'Fraction of visits that bounce early (0-1)'
+        required: false
+        default: '0.04'
+
+# Prevent overlapping workflow runs if triggered back-to-back
+concurrency:
+  group: daily-puppeteer-automation
+  cancel-in-progress: true
 
 jobs:
   run-automation:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
 
     defaults:
       run:
@@ -46,43 +55,144 @@ jobs:
           cache: 'npm'
           cache-dependency-path: './puppeteer-automation/package-lock.json'
 
-      - name: Install Dependencies & Chrome
+      - name: Install Dependencies & Configure Chrome
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
         run: |
-          npm ci
-          npx puppeteer browsers install chrome
+          timeout 180 npm ci --no-audit --no-fund
+          CHROME_BIN=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || command -v chromium || true)
+          if [ -n "$CHROME_BIN" ]; then
+            echo "✅ Using pre-installed system Chrome: $CHROME_BIN"
+            "$CHROME_BIN" --version || true
+            echo "PUPPETEER_EXECUTABLE_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+          else
+            echo "⬇️ System Chrome not found, downloading via Puppeteer (180s timeout)..."
+            timeout 180 npx puppeteer browsers install chrome
+          fi
 
-      - name: Run Puppeteer Human Engagement Automation
+      - name: Restore Persistent Proxies & Returning Visitor State (Shard ${{ matrix.shard }}/5)
+        id: restore_state
+        uses: actions/cache/restore@v4
+        with:
+          path: ./puppeteer-automation/sessions
+          key: puppeteer-state-shard-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            puppeteer-state-shard-${{ matrix.shard }}-
+            puppeteer-state-
+
+      - name: Run Realistic Traffic Automation (Shard ${{ matrix.shard }}/5)
         env:
           NODE_ENV: production
+          TOTAL_USERS: ${{ github.event.inputs.total_users || '1000' }}
+          CONCURRENCY: ${{ github.event.inputs.concurrency || '8' }}
+          RETURNING_RATIO: ${{ github.event.inputs.returning_ratio || '0.35' }}
+          BOUNCE_RATE: ${{ github.event.inputs.bounce_rate || '0.04' }}
+          SHARD: ${{ matrix.shard }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            CYCLES="${{ github.event.inputs.cycles || '5' }}"
-            CONCURRENCY="${{ github.event.inputs.concurrency || '6' }}"
+          if ! [[ "$TOTAL_USERS" =~ ^[0-9]+$ ]]; then TOTAL_USERS=1000; fi
+          if ! [[ "$CONCURRENCY" =~ ^[0-9]+$ ]]; then CONCURRENCY=8; fi
+          SHARD_COUNT=5
+
+          # Distribute total users evenly across 5 shards (handles remainders on earlier shards)
+          BASE=$((TOTAL_USERS / SHARD_COUNT))
+          REM=$((TOTAL_USERS % SHARD_COUNT))
+          if [ "$SHARD" -le "$REM" ]; then
+            SHARD_USERS=$((BASE + 1))
           else
-            CONCURRENCY="6"
-            case "${{ github.event.schedule }}" in
-              "15 0 * * *")  CYCLES="10" ;;
-              "40 2 * * *")  CYCLES="14" ;;
-              "10 5 * * *")  CYCLES="18" ;;
-              "45 7 * * *")  CYCLES="20" ;;
-              "20 10 * * *") CYCLES="22" ;;
-              "50 12 * * *") CYCLES="24" ;;
-              "15 15 * * *") CYCLES="22" ;;
-              "35 17 * * *") CYCLES="16" ;;
-              "5 20 * * *")  CYCLES="12" ;;
-              "30 22 * * *") CYCLES="9"  ;;
-              *)             CYCLES="17" ;;
-            esac
+            SHARD_USERS=$BASE
           fi
-          echo "🚀 Starting Puppeteer Automation (trigger=${{ github.event_name }}, schedule='${{ github.event.schedule }}') with $CYCLES cycles and $CONCURRENCY parallel instances..."
-          node flood.js --cycles "$CYCLES" --concurrency "$CONCURRENCY"
+
+          # Stagger shard startup so all 5 VMs don't spike at the exact same second
+          STAGGER=$(( (SHARD - 1) * 15 ))
+          echo "⏳ Shard $SHARD/5 waiting ${STAGGER}s before launching $SHARD_USERS realistic users (concurrency=$CONCURRENCY, returning=$RETURNING_RATIO, bounce=$BOUNCE_RATE)..."
+          sleep "$STAGGER"
+
+          node flood.js \
+            --users "$SHARD_USERS" \
+            --concurrency "$CONCURRENCY" \
+            --delay 1000 \
+            --returning-ratio "$RETURNING_RATIO" \
+            --bounce-rate "$BOUNCE_RATE" \
+            --max-runtime-minutes 325 \
+            --shard "$SHARD" \
+            --shards "$SHARD_COUNT"
+
+      - name: Save Persistent Proxies & Returning Visitor State (Shard ${{ matrix.shard }}/5)
+        if: always() && !cancelled() && hashFiles('puppeteer-automation/sessions/**') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: ./puppeteer-automation/sessions
+          key: puppeteer-state-shard-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Publish Shard Summary
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const dir = "./metrics";
+            if (!fs.existsSync(dir)) process.exit(0);
+            const files = fs.readdirSync(dir).filter(f => f.startsWith("flood_") && f.endsWith(".json")).sort();
+            if (!files.length) process.exit(0);
+            let data;
+            try {
+              data = JSON.parse(fs.readFileSync(path.join(dir, files[files.length - 1]), "utf8"));
+            } catch (e) {
+              console.error("Failed to parse metrics:", e.message);
+              process.exit(0);
+            }
+            const s = data.summary || {};
+            const results = data.results || [];
+            const ok = results.filter(r => r.status === "success");
+            const devices = ok.reduce((a, r) => ((a[r.device || "unknown"] = (a[r.device || "unknown"] || 0) + 1), a), {});
+            const personas = ok.reduce((a, r) => ((a[r.persona || "unknown"] = (a[r.persona || "unknown"] || 0) + 1), a), {});
+            const countries = ok.reduce((a, r) => ((a[r.country || "unknown"] = (a[r.country || "unknown"] || 0) + 1), a), {});
+            const userTypes = s.userTypeStats || ok.reduce((a, r) => ((a[r.isReturning ? "returning" : "new"] = (a[r.isReturning ? "returning" : "new"] || 0) + 1), a), { new: 0, returning: 0 });
+            const uniqueUrls = s.uniqueUrls ?? new Set(ok.map(r => r.url)).size;
+            const bounceRate = s.bounceRateActual !== undefined ? `${s.bounceRateActual}%` : "n/a";
+            const avgSession = s.avgSessionSec !== undefined ? `${s.avgSessionSec}s (~${(s.avgSessionSec / 60).toFixed(1)}m)` : "n/a";
+            const shard = process.env.SHARD || "?";
+            const lines = [
+              `### Shard ${shard}/5 Summary`,
+              "| Metric | Value |",
+              "|---|---|",
+              `| Total Visits | ${s.totalVisits ?? results.length} |`,
+              `| Succeeded | ${s.totalSuccess ?? ok.length} |`,
+              `| Failed | ${s.totalFailed ?? (results.length - ok.length)} |`,
+              `| User Types | ${JSON.stringify(userTypes)} |`,
+              `| Bounce Rate | ${bounceRate} |`,
+              `| Avg Session | ${avgSession} |`,
+              `| Unique URLs | ${uniqueUrls} |`,
+              `| Countries | ${JSON.stringify(countries)} |`,
+              `| Avg Page Load | ${Math.round(s.avgLoadMs || 0)} ms |`,
+              `| Duration | ${((s.totalMs || 0) / 1000).toFixed(1)} s |`,
+              `| Devices | ${JSON.stringify(devices)} |`,
+              `| Personas | ${JSON.stringify(personas)} |`,
+              ""
+            ];
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+            }
+          '
+
+      - name: Upload Metrics Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-shard-${{ matrix.shard }}
+          path: puppeteer-automation/metrics/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Logs & Screenshots Artifacts on Failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: automation-logs
+          name: automation-logs-shard-${{ matrix.shard }}
           path: |
             puppeteer-automation/logs/
             puppeteer-automation/screenshots/
+          if-no-files-found: ignore
           retention-days: 7
