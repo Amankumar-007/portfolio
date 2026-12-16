@@ -14,10 +14,10 @@ interface ProjectCardProps {
 export const ProjectCard = React.memo(({ id, title, subtitle, thumbImage, link }: ProjectCardProps) => (
   <Link
     href={link}
-    className="flex items-center justify-between gap-3 sm:gap-6 group py-2 border-b border-zinc-900/60 hover:border-zinc-800 transition-colors"
+    className="flex items-center justify-between gap-4 sm:gap-6 group py-5 sm:py-6 border-b border-zinc-800/50 hover:border-zinc-700 transition-colors"
   >
-    <div className="flex items-center gap-3 sm:gap-6 min-w-0">
-      <div className="w-16 h-16 sm:w-28 sm:h-28 rounded-2xl bg-zinc-900 border border-zinc-800/80 overflow-hidden relative flex-shrink-0 shadow-md">
+    <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+      <div className="w-16 h-16 sm:w-28 sm:h-28 rounded-2xl bg-zinc-900 border border-zinc-800/80 overflow-hidden relative flex-shrink-0">
         <Image
           src={thumbImage}
           alt={title}
@@ -29,10 +29,10 @@ export const ProjectCard = React.memo(({ id, title, subtitle, thumbImage, link }
         />
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="text-lg sm:text-3xl font-extrabold text-white tracking-tight group-hover:text-[#F05335] transition-colors truncate font-poppins">
+        <h3 className="text-lg sm:text-[1.75rem] sm:leading-tight font-extrabold text-white tracking-tight group-hover:text-[#F05335] transition-colors truncate font-poppins">
           {title}
         </h3>
-        <p className="text-xs sm:text-sm font-medium text-zinc-400 mt-1 line-clamp-1 font-poppins">
+        <p className="text-xs sm:text-sm font-normal text-zinc-400 mt-1.5 line-clamp-1 font-poppins">
           {subtitle}
         </p>
       </div>

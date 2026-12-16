@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import ExperiencePageClient from "./ExperiencePageClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "Work Experience — Aman Kumar | Full Stack Engineer Career",
@@ -34,5 +36,8 @@ export const metadata: Metadata = {
 };
 
 export default function ExperiencePage() {
-  return <ExperiencePageClient />;
+  return <>
+      <JsonLd data={breadcrumbSchema([{ name: "Experience", path: "/experience" }])} />
+      <ExperiencePageClient />
+    </>;
 }

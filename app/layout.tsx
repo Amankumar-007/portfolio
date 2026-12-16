@@ -4,20 +4,18 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import Script from "next/script";
 import { ThemeProvider } from "@/components/ui/theme-provider";
-import { PageTransition } from "@/components/page-transition";
-import { Suspense } from "react";
-import Loading from "./loading";
-import { Chat } from "@/components/ui/chat";
+import { MotionProviders } from "@/components/motion/providers";
+import { LazyChat } from "@/components/ui/chat-lazy";
 import { CursorProvider } from "@/components/Cursor";
 import ModernNavbar from "@/components/ModernNavbar";
 import { StructuredData } from "@/components/structured-data";
 
-// Load only 3 essential weights (was 7) — saves ~120KB of font payload
+// Only the weights the site uses (was 7): smaller font payload, faster first paint
 const poppins = Poppins({
   subsets: ["latin"],
   variable: "--font-poppins",
   display: "swap",
-  weight: ["300", "400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600", "700"],
   preload: true,
   fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
 });
@@ -25,7 +23,8 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: {
     default: "Aman Kumar | Full Stack Engineer & AI Developer",
-    template: "%s | Aman Kumar",
+    // Page titles already carry the name, so no suffix (it was doubling "| Aman Kumar")
+    template: "%s",
   },
   description:
     "Full Stack Engineer with 2+ years shipping production SaaS and AI applications. Expert in React, Next.js, Node.js, TypeScript, MongoDB, PostgreSQL, AWS, and LLM integration. Creator of SnippetsX, TomatoAI, and Awasdhara. Currently at StartupCoaching. Available for hire.",
@@ -182,14 +181,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="//linkedin.com" />
         <link rel="dns-prefetch" href="//images.pexels.com" />
 
-        {/* Preload hero portrait image */}
-        <link
-          rel="preload"
-          as="image"
-          href="/about.jpeg"
-          type="image/jpeg"
-          fetchPriority="high"
-        />
+        
       </head>
 
       {/* Google Analytics — afterInteractive so it never blocks rendering */}
@@ -209,11 +201,11 @@ export default function RootLayout({
       <body className={`${poppins.variable} font-poppins`}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           <CursorProvider>
-            <ModernNavbar />
-            <Suspense fallback={<Loading />}>
-              <PageTransition>{children}</PageTransition>
-            </Suspense>
-            <Chat />
+            <MotionProviders>
+              <ModernNavbar />
+              {children}
+              <LazyChat />
+            </MotionProviders>
           </CursorProvider>
         </ThemeProvider>
       </body>

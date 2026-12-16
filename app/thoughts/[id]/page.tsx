@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAllThoughts, getThoughtById } from "@/data/thoughts";
 import ThoughtClient from "./ThoughtClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { articleSchema, breadcrumbSchema } from "@/lib/schema";
 
 export async function generateStaticParams() {
   return getAllThoughts().map((thought) => ({ id: thought.id }));
@@ -57,5 +59,18 @@ export default function ThoughtDetailPage({ params }: { params: { id: string } }
 
   const allThoughts = getAllThoughts();
 
-  return <ThoughtClient thought={thought} allThoughts={allThoughts} />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          articleSchema(thought),
+          breadcrumbSchema([
+            { name: "Thoughts", path: "/thoughts" },
+            { name: thought.title, path: `/thoughts/${thought.id}` },
+          ]),
+        ]}
+      />
+      <ThoughtClient thought={thought} allThoughts={allThoughts} />
+    </>
+  );
 }

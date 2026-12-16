@@ -1,134 +1,97 @@
 "use client";
-import { motion } from "framer-motion";
-import { ArrowUpRight, Zap, Layers, Command } from "lucide-react";
-import { memo, useState } from "react";
-import { useLenis } from '@/hooks/useLenis';
 
-const ProjectCard = memo(({ project, index }: { project: typeof PROJECTS[0]; index: number }) => {
-  const [isHovered, setIsHovered] = useState(false);
-  
-  return (
-    <motion.div
-      key={index}
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
-      className="group relative border-b border-black py-12 flex flex-col md:flex-row justify-between items-start md:items-center cursor-pointer overflow-hidden transition-all duration-300"
-    >
-      <div className="relative z-20">
-        <span className="text-xs font-mono mb-2 block opacity-50">0{index + 1} / {project.tag}</span>
-        <h2 className="text-6xl md:text-8xl font-black uppercase tracking-tighter group-hover:translate-x-4 transition-transform duration-500">
-          {project.title}
-        </h2>
-      </div>
+import { useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { motion, AnimatePresence, useMotionValue, useSpring } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
+import { PageShell, PageHero, Section, LINE } from "@/components/editorial/kit";
+import { Stagger, StaggerItem, ImageReveal } from "@/components/motion/reveal";
+import { getAllProjects } from "@/data/projects";
 
-      {/* Hover Image Preview - Optimized */}
-      <motion.div 
-        animate={{ 
-          opacity: isHovered ? 1 : 0, 
-          scale: isHovered ? 1 : 0.8,
-          rotate: isHovered ? 5 : 0
-        }}
-        transition={{ duration: 0.3 }}
-        className={`absolute right-[10%] top-1/2 -translate-y-1/2 w-64 h-40 ${project.color} z-10 rounded-sm pointer-events-none hidden md:block shadow-2xl border-2 border-black`}
-      >
-        <div className="p-4 font-mono text-[10px] text-black/40">
-          PREVIEW_DATA_0{index}.LOG <br />
-          LATENCY: 12ms <br />
-          STACK: REACT/RUST
-        </div>
-      </motion.div>
-
-      <div className="relative z-20 flex items-center gap-10 mt-6 md:mt-0">
-        <span className="font-mono text-xl">{project.year}</span>
-        <div className="w-12 h-12 rounded-full border border-black flex items-center justify-center group-hover:bg-black group-hover:text-white transition-all">
-          <ArrowUpRight size={24} />
-        </div>
-      </div>
-    </motion.div>
-  );
-});
-
-ProjectCard.displayName = 'ProjectCard';
-
-const PROJECTS = [
-  { title: "KINETIC", tag: "Full Stack", year: "2026", color: "bg-orange-200" },
-  { title: "NEURAL", tag: "AI / ML", year: "2025", color: "bg-orange-300" },
-  { title: "VOID", tag: "Backend", year: "2026", color: "bg-orange-100" },
-  { title: "OSMOSIS", tag: "Web3", year: "2024", color: "bg-orange-400" },
-];
+const IDS = ["project-9", "project-5", "project-10", "project-11", "project-12"];
 
 export default function CaseStudyClient() {
-  const { isLoading } = useLenis();
+  const projects = IDS.map((id) => getAllProjects().find((p) => p.id === id)!).filter(Boolean);
+  const [hover, setHover] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 260, damping: 28 });
+  const sy = useSpring(y, { stiffness: 260, damping: 28 });
 
   return (
-    <div data-scroll-container className="relative min-h-screen bg-[#fffcf9] text-[#1a1a1a] overflow-x-hidden selection:bg-orange-500 selection:text-white">
-      
-      {/* --- OPTIMIZED NOISE LAYER --- */}
-      <div 
-        className="fixed inset-0 w-full h-full pointer-events-none z-[100] opacity-[0.12]"
-        style={{
-          backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noiseFilter\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'1\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noiseFilter)\' opacity=\'0.4\'/%3E%3C/svg%3E")',
-          backgroundSize: '200px 200px',
-          mixBlendMode: 'multiply'
-        }}
+    <PageShell>
+      <PageHero
+        eyebrow="Case Studies"
+        title={"How the Work\nGot Made."}
+        intro="Deep dives into the problems, decisions and results behind my flagship products."
       />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-6 py-20">
-        
-        {/* TOP NAV / LOGO */}
-        <nav className="flex justify-between items-center mb-32 border-b border-black/10 pb-6">
-          <div className="flex items-center gap-2 font-black text-2xl tracking-tighter">
-            <Command size={24} /> FULLSTACK.LOG
-          </div>
-          <div className="text-sm font-mono tracking-widest uppercase opacity-60">
-            Based in 2026 — Available for hire
-          </div>
-        </nav>
-
-        {/* HERO SECTION - OPTIMIZED */}
-        <section className="mb-40">
-          <motion.h1 
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-[12vw] leading-[0.85] font-black uppercase tracking-tighter"
+      <Section id="studies" label="Studies">
+        <div
+          ref={listRef}
+          className="relative"
+          onMouseMove={(e) => {
+            const r = listRef.current!.getBoundingClientRect();
+            x.set(e.clientX - r.left);
+            y.set(e.clientY - r.top);
+          }}
+          onMouseLeave={() => setHover(null)}
+        >
+          {/* Cursor-following preview (desktop pointer only) */}
+          <motion.div
+            style={{ x: sx, y: sy }}
+            className="pointer-events-none absolute left-0 top-0 z-10 hidden lg:block w-[320px] -translate-x-1/2 -translate-y-1/2"
           >
-            Work <br /> 
-            <span className="text-orange-500 flex items-center gap-4">
-              History <ArrowUpRight className="w-[10vw] h-[10vw]" />
-            </span>
-          </motion.h1>
-          <div className="mt-10 flex flex-col md:flex-row gap-10 items-end">
-            <p className="max-w-md text-xl font-medium leading-tight">
-              A collection of raw, full-stack architectures and high-performance interfaces built with grit and code.
-            </p>
-            <div className="flex-1 h-[1px] bg-black/20 mb-3 hidden md:block"></div>
-          </div>
-        </section>
+            <AnimatePresence>
+              {hover !== null && (
+                <motion.div
+                  key={hover}
+                  initial={{ opacity: 0, scale: 0.85, rotate: -3 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative aspect-[16/10] -ml-[160px] -mt-[100px] overflow-hidden rounded-lg shadow-[0_25px_50px_-15px_rgba(0,0,0,0.45)] bg-zinc-100"
+                >
+                  <Image src={projects[hover].screenshots[0].url} alt="" fill sizes="320px" className="object-cover object-top" />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
 
-        {/* PROJECT LIST - MINIMAL & ROUGH */}
-        <div className="space-y-0 border-t border-black">
-          {PROJECTS.map((project, i) => (
-            <ProjectCard key={i} project={project} index={i} />
-          ))}
+          <Stagger className={`border-t ${LINE}`}>
+            {projects.map((p, i) => (
+              <StaggerItem key={p.id} className={`border-b ${LINE}`}>
+                <Link
+                  href={`/projects/${p.id}`}
+                  onMouseEnter={() => setHover(i)}
+                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 py-8 sm:py-10"
+                >
+                  <span>
+                    <span className="flex items-center gap-3 text-xs text-zinc-400">
+                      <span className="font-mono">0{i + 1}</span>
+                      <span className="w-1 h-1 rounded-full bg-zinc-300" />
+                      {p.category} · {p.year}
+                    </span>
+                    <span className="block text-3xl sm:text-5xl font-medium tracking-[-0.045em] leading-[1.05] text-zinc-950 mt-3 transition-transform duration-500 group-hover:translate-x-2">
+                      {p.title.split(" — ")[0]}
+                    </span>
+                    {p.highlight && <span className="block text-sm text-zinc-500 mt-2">{p.highlight}</span>}
+                  </span>
+                  <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-zinc-200 flex items-center justify-center group-hover:bg-[#EB4A2B] group-hover:border-[#EB4A2B] group-hover:text-white group-hover:rotate-45 transition-all duration-500">
+                    <ArrowUpRight className="w-5 h-5" />
+                  </span>
+                </Link>
+                {/* Touch screens get the preview inline instead */}
+                <ImageReveal className="lg:hidden relative aspect-[16/10] overflow-hidden bg-zinc-100 mb-8 ring-1 ring-inset ring-zinc-200/80">
+                  <Image src={p.screenshots[0].url} alt={p.screenshots[0].alt ?? p.title} fill sizes="100vw" className="object-cover object-top" />
+                </ImageReveal>
+              </StaggerItem>
+            ))}
+          </Stagger>
         </div>
-
-        {/* ROUGH CTA */}
-        <footer className="mt-40 grid md:grid-cols-2 gap-10">
-          <div className="bg-orange-500 p-10 flex flex-col justify-between h-[400px] border-2 border-black">
-            <Layers size={40} className="text-white" />
-            <h3 className="text-5xl font-black uppercase text-white tracking-tighter">Ready to <br /> Scale?</h3>
-          </div>
-          <div className="bg-black text-white p-10 flex flex-col justify-between h-[400px] border-2 border-black">
-            <p className="text-2xl font-mono">Let&apos;s build something that survives the noise.</p>
-            <button className="flex items-center justify-between border border-white/30 p-6 hover:bg-white hover:text-black transition-all group">
-              <span className="text-xl font-bold uppercase">Contact Now</span>
-              <Zap className="group-hover:fill-current" />
-            </button>
-          </div>
-        </footer>
-
-      </div>
-    </div>
+      </Section>
+    </PageShell>
   );
 }

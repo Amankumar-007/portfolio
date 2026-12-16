@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import SkillsPageClient from "./SkillsPageClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "Skills & Tech Stack — Aman Kumar | Full Stack Developer",
@@ -34,5 +36,8 @@ export const metadata: Metadata = {
 };
 
 export default function SkillsPage() {
-  return <SkillsPageClient />;
+  return <>
+      <JsonLd data={breadcrumbSchema([{ name: "Skills", path: "/skills" }])} />
+      <SkillsPageClient />
+    </>;
 }

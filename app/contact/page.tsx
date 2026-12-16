@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import ContactPageClient from "./ContactPageClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema, faqSchema } from "@/lib/schema";
+import { faqs } from "@/data/profile";
 
 export const metadata: Metadata = {
   title: "Contact — Aman Kumar | Hire Full Stack Developer",
@@ -31,5 +34,8 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
-  return <ContactPageClient />;
+  return <>
+      <JsonLd data={[breadcrumbSchema([{ name: "Contact", path: "/contact" }]), faqSchema(faqs)]} />
+      <ContactPageClient />
+    </>;
 }

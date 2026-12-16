@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import RoadmapPageClient from "./RoadmapPageClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "Roadmap — Aman Kumar | Developer Growth Plan",
@@ -31,5 +33,8 @@ export const metadata: Metadata = {
 };
 
 export default function RoadmapPage() {
-  return <RoadmapPageClient />;
+  return <>
+      <JsonLd data={breadcrumbSchema([{ name: "Roadmap", path: "/roadmap" }])} />
+      <RoadmapPageClient />
+    </>;
 }

@@ -1,237 +1,93 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Image from "next/image";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { PageTransition } from "@/components/page-transition";
-import { useLenis } from '@/hooks/useLenis';
-import { Terminal, Code2, Cpu, Globe, Sparkles } from "lucide-react";
-
-// Categorized Skills for better organization
-const skillCategories = [
-  {
-    name: "Languages",
-    icon: <Code2 size={14} />,
-    items: ["JavaScript (ES6+)", "TypeScript", "Python", "SQL"]
-  },
-  {
-    name: "Frontend",
-    icon: <Globe size={14} />,
-    items: ["React", "Next.js", "Redux Toolkit", "Tailwind CSS", "Responsive UI", "Component-driven"]
-  },
-  {
-    name: "Backend & APIs",
-    icon: <Cpu size={14} />,
-    items: ["Node.js", "Express", "REST APIs", "GraphQL", "WebSockets", "JWT & OAuth", "Stripe"]
-  },
-  {
-    name: "Databases",
-    icon: <Cpu size={14} />,
-    items: ["MongoDB", "PostgreSQL", "MySQL", "Supabase", "Redis"]
-  },
-  {
-    name: "Cloud & DevOps",
-    icon: <Cpu size={14} />,
-    items: ["AWS (EC2, S3, Lambda)", "Docker", "CI/CD with GitHub Actions", "Vercel", "Render", "Netlify"]
-  },
-  {
-    name: "AI Engineering",
-    icon: <Sparkles size={14} />,
-    items: ["LLM APIs", "OpenAI Integration", "Claude Integration", "Prompt Engineering", "RAG Pipelines", "n8n Automation"]
-  }
-];
-
-const experiences = [
-  {
-    period: "Oct 2025 - Present",
-    role: "Full Stack Engineer",
-    company: "StartupCoaching",
-    description: "Build and maintain scalable full-stack applications — React/Next.js interfaces, Node.js services, REST APIs and data layers. Design and optimise data models and API contracts, cutting redundant queries and improving response times on core flows. Integrate LLM and workflow-automation features into client products, turning founder requirements into shipped releases.",
-  },
-  {
-    period: "Jun 2024 - Oct 2025",
-    role: "Full Stack Engineer",
-    company: "Ninepages Techsolutions Pvt. Ltd.",
-    description: "Delivered features across 3 production applications in Agile teams, contributing to a 25% increase in client engagement. Reduced API latency by ~20% via query optimisation and caching, while holding a 95% on-time sprint completion rate. Implemented secure authentication and role-based access control with JWT, plus Stripe payment flows for transactional modules.",
-  },
-  {
-    period: "2023 - 2024",
-    role: "Full Stack Developer Training",
-    company: "Learn2Earn",
-    description: "Completed an intensive full-stack developer training program with structured code reviews and production-style project specifications. Bridged self-taught fundamentals into job-ready practice through deadline-driven builds and real-world project patterns.",
-  },
-  {
-    period: "2022 - 2023",
-    role: "Self-taught Developer & Open Source",
-    company: "Independent Learning",
-    description: "Worked on personal projects, built multiple web applications, contributed to open-source repositories, and participated in coding challenges. Gained hands-on experience in full-stack web development, backend technologies, and modern JavaScript frameworks.",
-  }
-];
+import { PageShell, PageHero, HeroStats, Section, Heading, Pill, LineArt, LINE } from "@/components/editorial/kit";
+import { Reveal, ScrollWords, Stagger, StaggerItem, Parallax } from "@/components/motion/reveal";
+import { person, stats, services, skillGroups, principles } from "@/data/profile";
 
 export default function AboutPageClient() {
-  const { isLoading } = useLenis();
+  const facts = [
+    { label: "Role", value: person.role },
+    { label: "Based in", value: person.location },
+    { label: "Currently", value: "Startup Coaching" },
+    { label: "Studying", value: "MCA, AKTU" },
+  ];
 
   return (
-    <>
-      <div
-        data-scroll-container
-        className="relative min-h-screen bg-[#0d0d0f] text-white selection:bg-[#F05335] selection:text-white font-sans overflow-x-hidden pt-28 pb-24"
-      >
-        {/* Background Subtle Gradient Glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[500px] bg-radial from-[#F05335]/15 via-transparent to-transparent pointer-events-none z-0 blur-3xl" />
+    <PageShell>
+      <PageHero eyebrow="About" title={"Hi, I'm\nAman Kumar."} intro={person.tagline}>
+        <HeroStats items={stats} />
+      </PageHero>
 
-        <PageTransition>
-          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-
-            {/* INTRO SECTION */}
-            <div className="grid gap-16 lg:grid-cols-2 items-center">
-              <div data-scroll data-scroll-speed="1" className="space-y-8">
-                <div className="inline-flex items-center gap-2.5 text-xs font-mono tracking-[0.25em] uppercase text-zinc-400">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F05335] opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F05335]"></span>
-                  </span>
-                  <span className="font-bold text-zinc-300">About Aman Kumar</span>
-                </div>
-
-                <h1 className="text-6xl md:text-8xl font-black tracking-tighter uppercase leading-[0.85] text-white">
-                  Aman <br /> <span className="text-[#F05335] italic font-serif lowercase pr-4">Kumar.</span>
-                </h1>
-                <p className="text-base md:text-lg text-zinc-400 font-normal max-w-md leading-relaxed">
-                  Full Stack Engineer with 2+ years shipping production applications end to end. Expert in React, Next.js, Node.js, TypeScript, and modern web architectures. Building AI-powered SaaS products and developer tools.
-                </p>
-
-                {/* SPECIAL SKILLS BENTO GRID */}
-                <div className="pt-6 space-y-4">
-                  <h3 className="text-xs font-mono uppercase tracking-[0.3em] text-zinc-500 font-bold mb-4">Technical Arsenal</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {skillCategories.map((cat, i) => (
-                      <div
-                        key={i}
-                        className="bg-zinc-950/80 border border-zinc-800/80 p-5 rounded-2xl shadow-lg hover:border-[#F05335]/50 transition-all"
-                      >
-                        <div className="flex items-center gap-2 mb-3 text-[#F05335] font-mono text-[10px] font-bold uppercase tracking-widest">
-                          {cat.icon} {cat.name}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {cat.items.map((skill, si) => (
-                            <span key={si} className="text-[11px] font-bold px-2.5 py-1 bg-zinc-900 text-zinc-300 rounded-lg border border-zinc-800/80">
-                              {skill}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                    <div className="bg-zinc-950/80 border border-zinc-800/80 p-5 rounded-2xl flex flex-col justify-between">
-                      <Terminal size={20} className="text-[#F05335]" />
-                      <p className="text-[11px] font-mono text-zinc-400 mt-4">System.ready(); <br /> {/* Always learning new stacks */}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                data-scroll
-                data-scroll-speed="2"
-                className="relative h-[550px] sm:h-[600px] rounded-[3rem] overflow-hidden border-2 border-zinc-800 shadow-[0_25px_60px_rgba(0,0,0,0.95)]"
-              >
-                <Image
-                  src="/about.jpeg"
-                  alt="Aman Kumar — Full Stack Developer"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover hover:scale-105 transition-all duration-700"
-                  priority
-                />
-              </div>
-            </div>
-
-            <Separator className="my-16 bg-zinc-900" />
-
-            {/* EDUCATION */}
-            <div data-scroll data-scroll-speed="1" className="pb-12">
-              <div className="mb-12">
-                <span className="text-xs font-mono text-[#F05335] font-bold uppercase tracking-wider block mb-1">Education & Credentials</span>
-                <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase text-white">
-                  Academic <span className="text-[#F05335] italic font-serif lowercase">Foundation</span>
-                </h2>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="border-l-2 border-[#F05335] pl-8 space-y-3">
-                  <h3 className="text-xl sm:text-2xl font-black tracking-tight uppercase text-white">Master of Computer Applications (MCA)</h3>
-                  <p className="text-zinc-400 font-mono text-xs uppercase tracking-wider">Dr. A.P.J. Abdul Kalam Technical University (AKTU), Lucknow</p>
-                  <p className="text-zinc-300 text-sm leading-relaxed">Aug 2025 – Jun 2027</p>
-                  <p className="text-zinc-300 text-sm leading-relaxed font-semibold">CGPA: 8.4 / 10</p>
-                </div>
-
-                <div className="border-l-2 border-zinc-700 pl-8 space-y-3">
-                  <h3 className="text-xl sm:text-2xl font-black tracking-tight uppercase text-white">Bachelor of Computer Applications (BCA)</h3>
-                  <p className="text-zinc-400 font-mono text-xs uppercase tracking-wider">Dr. Bhimrao Ambedkar University, Agra</p>
-                  <p className="text-zinc-300 text-sm leading-relaxed">Jun 2021 – Jul 2024</p>
-                  <p className="text-zinc-300 text-sm leading-relaxed font-semibold">Percentage: 74.92%</p>
-                </div>
-              </div>
-
-              <div className="mt-8">
-                <h3 className="text-xs font-mono text-zinc-500 uppercase tracking-wider font-bold mb-4">Relevant Coursework</h3>
-                <div className="flex flex-wrap gap-2">
-                  {["Data Structures & Algorithms", "Operating Systems", "DBMS", "OOP", "Computer Networks", "Web Development"].map((course, i) => (
-                    <span key={i} className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-300">
-                      {course}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-8">
-                <h3 className="text-xs font-mono text-zinc-500 uppercase tracking-wider font-bold mb-4">Certifications</h3>
-                <div className="flex flex-wrap gap-3">
-                  <div className="px-4 py-2.5 rounded-xl bg-[#F05335]/15 border border-[#F05335]/30 text-sm font-semibold text-[#F05335]">
-                    Generative AI — LinkedIn Learning, 2024
-                  </div>
-                  <div className="px-4 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-sm font-semibold text-cyan-400">
-                    MERN Stack Development — Simplilearn, 2024
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* WORK EXPERIENCE */}
-            <div data-scroll data-scroll-speed="1">
-              <div className="mb-12">
-                <span className="text-xs font-mono text-[#F05335] font-bold uppercase tracking-wider block mb-1">Career Journey</span>
-                <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase text-white">
-                  Experience <span className="text-[#F05335] italic font-serif lowercase">Log</span>
-                </h2>
-              </div>
-
-              <div className="space-y-12">
-                {experiences.map((exp, index) => (
-                  <div
-                    key={index}
-                    className="grid md:grid-cols-[220px_1fr] gap-6 group"
-                  >
-                    <div className="font-mono text-sm flex flex-col gap-1">
-                      <span className="text-[#F05335] font-black tracking-[0.2em] uppercase">0{index + 1}</span>
-                      <span className="text-zinc-500 font-bold">[{exp.period}]</span>
-                    </div>
-                    <div className="border-l-2 border-zinc-800/80 pl-8 group-hover:border-[#F05335] transition-all space-y-2">
-                      <h3 className="text-2xl sm:text-3xl font-black tracking-tight uppercase text-white group-hover:text-[#F05335] transition-colors">
-                        {exp.role}
-                      </h3>
-                      <p className="text-zinc-400 font-mono text-xs uppercase tracking-wider">{exp.company}</p>
-                      <p className="text-zinc-300 text-sm sm:text-base leading-relaxed max-w-3xl font-normal">{exp.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
+      <Section id="bio" label="Bio">
+        <div className="grid md:grid-cols-[minmax(0,1fr)_260px] gap-12 md:gap-14 items-start">
+          <div>
+            <ScrollWords
+              className="text-[1.5rem] sm:text-[2rem] font-medium tracking-[-0.03em] leading-[1.3] text-zinc-950"
+              text="I build products end to end: the database, the API, the interface and the bit that keeps it fast in production."
+              muted="Most of what I know I learned by shipping, breaking and fixing real things."
+            />
+            <Stagger className={`grid grid-cols-2 mt-14 border-t ${LINE}`}>
+              {facts.map((f, i) => (
+                <StaggerItem key={f.label} className={`py-6 border-b ${LINE} ${i % 2 ? `pl-6 border-l ${LINE}` : "pr-6"}`}>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">{f.label}</div>
+                  <div className="text-base font-semibold tracking-tight text-zinc-950 mt-2">{f.value}</div>
+                </StaggerItem>
+              ))}
+            </Stagger>
           </div>
-        </PageTransition>
-      </div>
-    </>
+          <Parallax amount={40} className="aspect-[3/4] bg-[radial-gradient(120%_90%_at_50%_0%,#F05335_0%,#E2401F_50%,#9E2410_100%)]">
+            <Image
+              src="/hero-portrait.webp"
+              alt="Portrait of Aman Kumar"
+              fill
+              sizes="(max-width: 768px) 100vw, 260px"
+              className="object-cover object-top [filter:brightness(0.85)_contrast(1.1)]"
+            />
+          </Parallax>
+        </div>
+      </Section>
+
+      <Section id="services" label="What I Do">
+        <Heading title={"Solutions That\nActually Ship."} />
+        <Stagger className="grid sm:grid-cols-2 gap-x-14 gap-y-14" gap={0.12}>
+          {services.map((s) => (
+            <StaggerItem key={s.title}>
+              <LineArt variant={s.art} />
+              <h3 className="text-lg font-semibold tracking-tight text-zinc-950 mt-6">{s.title}</h3>
+              <p className="text-sm text-zinc-500 leading-relaxed mt-3 max-w-sm">{s.text}</p>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </Section>
+
+      <Section id="stack" label="Stack">
+        <Heading title={"The Short\nVersion."} action={<Pill href="/skills" variant="outline">All Skills</Pill>} />
+        <Stagger className={`border-t ${LINE}`}>
+          {skillGroups.map((g) => (
+            <StaggerItem key={g.name} className={`grid sm:grid-cols-[200px_minmax(0,1fr)] gap-2 sm:gap-8 py-6 border-b ${LINE}`}>
+              <div className="text-base font-semibold tracking-tight text-zinc-950">{g.name}</div>
+              <div className="text-sm sm:text-base text-zinc-500">{g.items.map((i) => i.name).join(", ")}</div>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </Section>
+
+      <Section id="principles" label="How I Work">
+        <Stagger className="space-y-2">
+          {principles.map((p) => (
+            <StaggerItem key={p}>
+              <p className="text-2xl sm:text-4xl font-medium tracking-[-0.035em] leading-[1.2] text-zinc-950">{p}</p>
+            </StaggerItem>
+          ))}
+        </Stagger>
+        <Reveal className="mt-12 flex flex-wrap gap-3">
+          <Pill href="/projects">See My Work</Pill>
+          <Pill href="/career" variant="outline">
+            Career Story
+          </Pill>
+        </Reveal>
+      </Section>
+    </PageShell>
   );
 }

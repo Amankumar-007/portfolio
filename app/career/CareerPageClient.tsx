@@ -1,175 +1,71 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
-import Link from "next/link";
-import { PageTransition } from "@/components/page-transition";
-import { useLenis } from '@/hooks/useLenis';
-import { Terminal, ArrowRight, Zap, Layers, Microscope, History, GitBranch } from "lucide-react";
-
-const JOURNEY_DATA = [
-  {
-    date: "2026",
-    title: "Full Stack Engineer @ StartupCoaching",
-    desc: "Shipping scalable web applications and digital solutions — owning frontend, backend, APIs, databases, and performance in the same sprint.",
-    skills: ["Next.js", "TypeScript", "Full Stack", "REST APIs"],
-    icon: <Zap size={20} />
-  },
-  {
-    date: "2025",
-    title: "17 Months in Production @ Ninepages Techsolutions",
-    desc: "Built and shipped client web applications end-to-end as a Full Stack Engineer, from database schema design to Redux-driven React frontends.",
-    skills: ["Full Stack", "Redux.js", "Express.js", "MongoDB"],
-    icon: <Layers size={20} />
-  },
-  {
-    date: "2024",
-    title: "The Bridge: Learn2Earn Training",
-    desc: "Completed an intensive full-stack developer training program — structured code reviews and deadline-driven builds that turned self-taught skills into job-ready practice.",
-    skills: ["JavaScript", "React.js", "Node.js", "Git"],
-    icon: <GitBranch size={20} />
-  },
-  {
-    date: "2023",
-    title: "Deep in Open Source",
-    desc: "Kept contributing to open-source and personal projects while training, sharpening the fundamentals that carried straight into the first full-time role.",
-    skills: ["JavaScript", "Open Source", "GitHub"],
-    icon: <History size={20} />
-  },
-  {
-    date: "2022",
-    title: "Genesis",
-    desc: "Where it started. Syntax, semantics, and the curiosity of how the web actually works.",
-    skills: ["JS", "HTML5", "CSS3", "Git"],
-    icon: <Microscope size={20} />
-  }
-];
+import { PageShell, PageHero, Section, Heading, Pill, LINE } from "@/components/editorial/kit";
+import { Reveal, RevealText, ScrollWords, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { journey, principles, credentials } from "@/data/profile";
 
 export default function CareerPageClient() {
-  const { isLoading } = useLenis();
-  const { scrollYProgress } = useScroll();
-  const xTranslate = useTransform(scrollYProgress, [0, 1], [0, -500]);
-
   return (
-    <>
-      <div data-scroll-container className="relative min-h-screen bg-[#fffcf9] text-[#1a1a1a] selection:bg-orange-500 overflow-x-hidden">
+    <PageShell>
+      <PageHero
+        eyebrow="Career"
+        title={"From Curious\nto Shipping."}
+        intro="How a self-taught developer ended up building products used by thousands of people every month."
+      />
 
-        {/* OPTIMIZED ROUGH NOISE OVERLAY */}
-        <svg className="fixed inset-0 w-full h-full pointer-events-none z-[100] opacity-[0.22] contrast-150 mix-blend-multiply will-change-transform">
-          <filter id="roughNoise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /></filter>
-          <rect width="100%" height="100%" filter="url(#roughNoise)" />
-        </svg>
+      <Section id="story" label="Story">
+        <ScrollWords
+          className="text-[1.6rem] sm:text-[2.2rem] font-medium tracking-[-0.03em] leading-[1.25] text-zinc-950 max-w-3xl"
+          text="I started with JavaScript, broke things, fixed them, and slowly learned how the web fits together."
+          muted="Today I own features end to end, from the database schema to the pixels."
+        />
+      </Section>
 
-        <PageTransition>
-          <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-10 py-40">
-
-            {/* HERO - RESPONSIVE TYPOGRAPHY */}
-            <header className="mb-32 md:mb-30" data-scroll data-scroll-speed="1">
-              <div className="flex items-center gap-2 text-orange-600 font-bold uppercase tracking-[0.3em] text-[10px] mb-6">
-                <History size={14} /> <span>Log_Version: 2.0.26</span>
-              </div>
-              <h1 className="text-[18vw] md:text-[12vw] leading-[0.8] font-black uppercase tracking-tighter">
-                The <br /> <span className="text-orange-500 italic font-serif lowercase">Journal.</span>
-              </h1>
-            </header>
-
-            {/* KINETIC MARQUEE */}
-            <div className="whitespace-nowrap flex overflow-hidden border-y-2 border-black py-4 mb-40">
-              <motion.div style={{ x: xTranslate }} className="flex gap-20 text-6xl md:text-8xl font-black uppercase tracking-tighter opacity-10">
-                {["Fullstack", "Performance", "Brutalism", "Scale", "Logic", "Design"].map((text, i) => (
-                  <span key={i}>{text}</span>
-                ))}
-              </motion.div>
+      <Section id="journey" label="Journey">
+        <Heading title={"Year by\nYear."} />
+        <div className={`border-t ${LINE}`}>
+          {journey.map((j) => (
+            <div key={j.year} className={`grid grid-cols-[88px_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] gap-6 sm:gap-10 py-10 sm:py-14 border-b ${LINE}`}>
+              <RevealText
+                as="div"
+                text={j.year}
+                className="text-4xl sm:text-6xl font-medium tracking-[-0.05em] leading-none text-zinc-950"
+              />
+              <Reveal delay={0.1}>
+                <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-950">{j.title}</h3>
+                <p className="text-sm sm:text-base text-zinc-500 leading-relaxed mt-2 max-w-lg">{j.text}</p>
+              </Reveal>
             </div>
+          ))}
+        </div>
+      </Section>
 
-            {/* MAIN JOURNEY FEED */}
-            <div className="space-y-40">
-              {JOURNEY_DATA.map((item, i) => (
-                <div key={i} className="flex flex-col gap-8">
-                  {/* LARGE STICKY DATE */}
-                  <div className="sticky top-20 z-0 pointer-events-none">
-                    <span className="text-[25vw] md:text-[15vw] font-black tracking-tighter leading-none text-orange-500/10">
-                      {item.date}
-                    </span>
-                  </div>
+      <Section id="principles" label="How I Work">
+        <Heading title={"Principles I\nBuild By."} />
+        <Stagger className="grid sm:grid-cols-2 gap-px bg-zinc-200/80 border border-zinc-200/80">
+          {principles.map((p, i) => (
+            <StaggerItem key={p} className="bg-white p-8 sm:p-10 min-h-[180px] flex flex-col justify-between">
+              <span className="text-xs font-mono text-zinc-400">0{i + 1}</span>
+              <p className="text-xl sm:text-2xl font-medium tracking-[-0.025em] leading-snug text-zinc-950 mt-8">{p}</p>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </Section>
 
-                  {/* CONTENT LAYER */}
-                  <div className="relative z-10 -mt-[15vw] md:-mt-[10vw]">
-                    <div className="flex items-center gap-4 text-orange-600 mb-4">
-                      <span className="p-2 border border-black bg-white">{item.icon}</span>
-                      <span className="font-mono text-xs font-bold uppercase tracking-widest">{item.title}</span>
-                    </div>
-
-                    <p className="text-3xl md:text-6xl font-black tracking-tighter mb-8 max-w-4xl">
-                      {item.desc}
-                    </p>
-
-                    <div className="flex flex-wrap gap-x-4 gap-y-2">
-                      {item.skills.map((skill, j) => (
-                        <span key={j} className="text-lg md:text-3xl font-mono font-bold hover:text-orange-500 transition-colors cursor-crosshair">
-                          [{skill}]
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* LEARNING PRINCIPLES */}
-            <section className="mt-60 grid md:grid-cols-3 gap-10 border-t-2 border-black pt-20">
-              {[
-                { title: "First Principles", d: "Breaking down complex features into fundamental truths before coding." },
-                { title: "Continuous Beta", d: "The mindset that software is never finished, only iterated upon." },
-                { title: "Radical Clarity", d: "Clean code is not enough; it must be intuitively understood by the next dev." }
-              ].map((p, i) => (
-                <div key={i} className="space-y-4">
-                  <h2 className="text-2xl font-black uppercase tracking-tighter text-orange-600">{p.title}</h2>
-                  <p className="text-sm font-medium leading-relaxed text-slate-500">{p.d}</p>
-                </div>
-              ))}
-            </section>
-
-            {/* METRICS */}
-            <section className="mt-60 grid grid-cols-2 md:grid-cols-4 gap-10">
-              {[
-                { val: "2+", lab: "Years Pro" },
-                { val: "11+", lab: "Projects Shipped" },
-                { val: "Full Stack", lab: "Core Role" },
-                { val: "∞", lab: "Curiosity" }
-              ].map((s, i) => (
-                <div key={i} className="border-l-4 border-orange-500 pl-4">
-                  <p className="text-5xl font-black tracking-tighter">{s.val}</p>
-                  <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-slate-400">{s.lab}</p>
-                </div>
-              ))}
-            </section>
-
-            {/* THE QUOTE */}
-            <footer className="mt-60 py-20 bg-black text-white px-6 rounded-[2rem] md:rounded-[4rem] relative overflow-hidden text-center">
-              <div className="absolute inset-0 opacity-30 pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')] mix-blend-overlay"></div>
-
-              <div className="relative z-10 space-y-10">
-                <div className="flex justify-center"><Terminal className="text-orange-500" size={40} /></div>
-                <blockquote className="text-3xl md:text-6xl font-black uppercase tracking-tighter leading-[0.9] italic">
-                  &quot;The beautiful thing about learning is that <span className="text-orange-500">nobody</span> can take it away from you.&quot;
-                </blockquote>
-                <div className="text-orange-500 font-mono tracking-widest text-xs">— B.B. KING // ACCESS_GRANTED</div>
-
-                <Link href="/thoughts">
-                  <motion.span
-                    whileHover={{ scale: 1.05 }}
-                    className="inline-block mt-20 px-10 py-4 bg-orange-500 text-white font-black uppercase tracking-widest text-xs border border-white hover:bg-white hover:text-black transition-all cursor-pointer"
-                  >
-                    Read the Field Notes <ArrowRight className="inline ml-2" size={16} />
-                  </motion.span>
-                </Link>
+      <Section id="education" label="Credentials">
+        <Heading title={"Learning,\nOn Record."} action={<Pill href="/experience" variant="outline">Experience</Pill>} />
+        <Stagger className={`border-t ${LINE}`}>
+          {credentials.map((c) => (
+            <StaggerItem key={c.title} className={`flex items-start justify-between gap-6 py-6 border-b ${LINE}`}>
+              <div>
+                <div className="text-base sm:text-lg font-semibold tracking-tight text-zinc-950">{c.title}</div>
+                <p className="text-sm text-zinc-500 mt-1">{c.text}</p>
               </div>
-            </footer>
-
-          </div>
-        </PageTransition>
-
-      </div>
-    </>
+              <span className="text-base sm:text-lg font-semibold text-zinc-950">{c.year}</span>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </Section>
+    </PageShell>
   );
 }

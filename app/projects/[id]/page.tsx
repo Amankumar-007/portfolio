@@ -1,7 +1,9 @@
 import { ProjectClient } from "./ProjectClient";
-import { Suspense } from "react";
-import Loading from "./loading";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getAllProjects } from "@/data/projects";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema, projectSchema } from "@/lib/schema";
 
 // Sample project data (in a real app, you'd fetch this from an API or database)
 const projects = [
@@ -284,8 +286,9 @@ export async function generateMetadata(
     };
   }
 
-  const isExternalImage = project.image.startsWith("http");
-  const ogImage = isExternalImage ? project.image : `https://amankumarr.in${project.image}`;
+  const fresh = getAllProjects().find((p) => p.id === project.id);
+  const cover = fresh?.screenshots[0]?.url ?? project.image;
+  const ogImage = cover.startsWith("http") ? cover : `https://amankumarr.in${cover}`;
 
   return {
     title: `${project.title} | Aman Kumar`,
@@ -300,8 +303,8 @@ export async function generateMetadata(
       images: [
         {
           url: ogImage,
-          width: 1200,
-          height: 630,
+          width: 1440,
+          height: 900,
           alt: `${project.title} — Project by Aman Kumar`,
         },
       ],
@@ -317,16 +320,32 @@ export async function generateMetadata(
 }
 
 export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
-  // Find the project server-side
-  const project = projects.find((p) => p.id === params.id);
+  const caseStudy = projects.find((p) => p.id === params.id);
+  if (!caseStudy) notFound();
 
-  if (!project) {
-    return <div className="container py-20 px-4">Project not found</div>;
-  }
+  const all = getAllProjects();
+  const project = all.find((p) => p.id === params.id);
+  // Walk the same order as the projects index
+  const order = all.map((p) => p.id);
+  const nextId = order[(order.indexOf(params.id) + 1) % order.length];
+  const next = all.find((p) => p.id === nextId);
 
   return (
-    <Suspense fallback={<Loading />}>
-      <ProjectClient project={project} />
-    </Suspense>
+    <>
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Projects", path: "/projects" },
+            { name: project?.title ?? caseStudy.title, path: `/projects/${caseStudy.id}` },
+          ]),
+          ...(project ? [projectSchema(project)] : []),
+        ]}
+      />
+      <ProjectClient
+        caseStudy={caseStudy}
+        project={project}
+        next={next && next.id !== caseStudy.id ? { id: next.id, title: next.title } : undefined}
+      />
+    </>
   );
 }

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import ProjectsPageClient from "./ProjectsPageClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema, projectListSchema } from "@/lib/schema";
+import { getAllProjects } from "@/data/projects";
 
 export const metadata: Metadata = {
   title: "Projects Portfolio — Aman Kumar | SaaS, AI & Full Stack Apps",
@@ -34,5 +37,8 @@ export const metadata: Metadata = {
 };
 
 export default function ProjectsPage() {
-  return <ProjectsPageClient />;
+  return <>
+      <JsonLd data={[breadcrumbSchema([{ name: "Projects", path: "/projects" }]), projectListSchema(getAllProjects())]} />
+      <ProjectsPageClient />
+    </>;
 }

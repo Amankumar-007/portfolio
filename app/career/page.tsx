@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import CareerPageClient from "./CareerPageClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "Career Journey — Aman Kumar | Full Stack Engineer Path",
@@ -31,5 +33,8 @@ export const metadata: Metadata = {
 };
 
 export default function CareerPage() {
-  return <CareerPageClient />;
+  return <>
+      <JsonLd data={breadcrumbSchema([{ name: "Career", path: "/career" }])} />
+      <CareerPageClient />
+    </>;
 }

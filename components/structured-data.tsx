@@ -9,14 +9,6 @@ export const StructuredData = () => {
         "name": "Aman Kumar Portfolio",
         "url": "https://amankumarr.in",
         "inLanguage": "en-US",
-        "potentialAction": {
-            "@type": "SearchAction",
-            "target": {
-                "@type": "EntryPoint",
-                "urlTemplate": "https://amankumarr.in/projects?q={search_term_string}"
-            },
-            "query-input": "required name=search_term_string"
-        },
         "description": "Expert Full Stack Developer and SaaS Solutions provider specializing in modern web applications.",
         "publisher": {
             "@id": "https://amankumarr.in/#person"
@@ -36,9 +28,9 @@ export const StructuredData = () => {
         "telephone": "+91 79067 53589",
         "image": {
             "@type": "ImageObject",
-            "url": "https://amankumarr.in/og-image.jpg",
+            "url": "https://amankumarr.in/hero-portrait.webp",
             "width": 1200,
-            "height": 630
+            "height": 1600
         },
         "jobTitle": "Full Stack Engineer",
         "description": "Full Stack Engineer with 2+ years shipping production SaaS and AI applications. Expert in React, Next.js, Node.js, TypeScript, MongoDB, PostgreSQL, AWS, and LLM integration. Creator of SnippetsX (real-time code editor), TomatoAI (AI tools platform), and Awasdhara (real estate).",
@@ -153,21 +145,7 @@ export const StructuredData = () => {
         }
     };
 
-    // 4. BreadcrumbList for homepage
-    const breadcrumbSchema = {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "Home",
-                "item": "https://amankumarr.in"
-            }
-        ]
-    };
-
-    const schemas = [websiteSchema, personSchema, serviceSchema, breadcrumbSchema];
+    const schemas = [websiteSchema, personSchema, serviceSchema];
 
     return (
         <>

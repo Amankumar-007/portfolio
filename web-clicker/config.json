@@ -1,0 +1,41 @@
+{
+  "engine": "playwright",
+  "browserType": "chromium",
+  "headless": true,
+  "concurrency": 5,
+  "totalSessions": 20,
+  "countries": ["US", "IN"],
+  "countryWeights": {
+    "US": 0.5,
+    "IN": 0.5
+  },
+  "sessionIsolation": "context",
+  "navigationTimeoutMs": 30000,
+  "actionTimeoutMs": 15000,
+  "maxRetries": 1,
+  "retryDelayMs": 1000,
+  "staggerStartMs": 300,
+  "stopOnChallenge": true,
+  "proxy": {
+    "mode": "direct",
+    "protocol": "http",
+    "host": "${PROXY_GATEWAY_HOST}",
+    "port": 7777,
+    "usernameTemplate": "${PROXY_GATEWAY_USERNAME}",
+    "passwordTemplate": "${PROXY_GATEWAY_PASSWORD}",
+    "sessionPrefix": "wc",
+    "listPath": "./proxies.example.txt",
+    "healthCheckTimeoutMs": 5000,
+    "maxFailuresBeforeQuarantine": 2
+  },
+  "workflowPath": "./workflows/example-check.json",
+  "taskPath": null,
+  "vars": {
+    "targetUrl": "https://example.com"
+  },
+  "artifacts": {
+    "reportsDir": "./reports",
+    "screenshotsDir": "./screenshots",
+    "saveScreenshots": false
+  }
+}

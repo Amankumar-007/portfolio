@@ -1,0 +1,10 @@
+# Example custom proxy list (used when proxy.mode = "list")
+# Supported formats:
+#   http://user:pass@1.2.3.4:8080#US
+#   socks5://user:pass@5.6.7.8:1080#IN
+#   1.2.3.4:8080:user:pass|US
+#   5.6.7.8:8080|IN
+#
+# Replace these placeholders with your authorized US and India proxies:
+# http://username:password@us-proxy.example.com:8000#US
+# http://username:password@in-proxy.example.com:8000#IN

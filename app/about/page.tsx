@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import AboutPageClient from "./AboutPageClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { profilePageSchema, breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "About Aman Kumar | Full Stack Engineer & AI Developer",
@@ -33,5 +35,8 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
-  return <AboutPageClient />;
+  return <>
+      <JsonLd data={[profilePageSchema(), breadcrumbSchema([{ name: "About", path: "/about" }])]} />
+      <AboutPageClient />
+    </>;
 }

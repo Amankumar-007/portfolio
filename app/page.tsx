@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import StickyPortfolioHomepage from "@/components/sections/sticky-portfolio-homepage";
+import EditorialHomepage from "@/components/sections/editorial-homepage";
+import { JsonLd } from "@/components/seo/json-ld";
+import { profilePageSchema, faqSchema } from "@/lib/schema";
+import { faqs } from "@/data/profile";
 
 export const metadata: Metadata = {
   title: "Aman Kumar | Full Stack Engineer & AI Developer",
@@ -35,8 +38,9 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-[#0b0b0e]">
-      <StickyPortfolioHomepage />
-    </main>
+    <>
+      <JsonLd data={[profilePageSchema(), faqSchema(faqs)]} />
+      <EditorialHomepage />
+    </>
   );
 }

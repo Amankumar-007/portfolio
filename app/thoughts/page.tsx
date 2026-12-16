@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import ThoughtsPageClient from "./ThoughtsPageClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "Thoughts — Aman Kumar | Notes on Full Stack Engineering",
@@ -32,5 +34,8 @@ export const metadata: Metadata = {
 };
 
 export default function ThoughtsPage() {
-  return <ThoughtsPageClient />;
+  return <>
+      <JsonLd data={breadcrumbSchema([{ name: "Thoughts", path: "/thoughts" }])} />
+      <ThoughtsPageClient />
+    </>;
 }

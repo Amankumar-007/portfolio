@@ -23,8 +23,8 @@ const config = {
     },
     extend: {
       fontFamily: {
-        poppins: ["var(--font-poppins)", ...fontFamily.sans],
-        sans: ["var(--font-poppins)", ...fontFamily.sans],
+        poppins: ["var(--font-poppins, Poppins)", ...fontFamily.sans],
+        sans: ["var(--font-poppins, Poppins)", ...fontFamily.sans],
         playfair: ["var(--font-playfair)", ...fontFamily.serif],
       },
       colors: {

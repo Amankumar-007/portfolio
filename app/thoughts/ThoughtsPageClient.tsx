@@ -1,78 +1,96 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, BookOpen } from "lucide-react";
-import { PageTransition } from "@/components/page-transition";
+import { ArrowUpRight } from "lucide-react";
+import { PageShell, PageHero, Section, LINE } from "@/components/editorial/kit";
+import { Reveal, Stagger, StaggerItem, ImageReveal } from "@/components/motion/reveal";
 import { getAllThoughts } from "@/data/thoughts";
 
+export const postCovers: Record<string, string> = {
+  "building-snippetsx": "/shots/snippetsx-home.webp",
+  "building-tomatoai": "/shots/tomatoai-home.webp",
+};
+
 export default function ThoughtsPageClient() {
-  const thoughts = getAllThoughts();
+  const [lead, ...rest] = getAllThoughts();
 
   return (
-    <div className="relative min-h-screen bg-[#0d0d0f] text-white selection:bg-[#F05335] selection:text-white font-sans overflow-x-hidden pt-28 pb-24">
-      {/* Background Subtle Gradient Glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[500px] bg-radial from-[#F05335]/15 via-transparent to-transparent pointer-events-none z-0 blur-3xl" />
+    <PageShell>
+      <PageHero
+        eyebrow="Journal"
+        title={"Notes &\nThoughts."}
+        intro="Short write-ups on building products, shipping on a team and what I learn along the way."
+      />
 
-      <PageTransition>
-        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-          {/* HEADER */}
-          <div className="space-y-6">
-            <div className="inline-flex items-center gap-2.5 text-xs font-mono tracking-[0.25em] uppercase text-zinc-400">
-              <BookOpen className="w-3.5 h-3.5 text-[#F05335]" />
-              <span className="font-bold text-zinc-300">Design Thoughts</span>
+      <Section id="latest" label="Latest">
+        <Reveal>
+          <Link href={`/thoughts/${lead.id}`} className="group grid md:grid-cols-[1.2fr_1fr] gap-8 md:gap-12 items-center">
+            <ImageReveal className="relative aspect-[4/3] overflow-hidden bg-zinc-950">
+              {postCovers[lead.id] ? (
+                <Image
+                  src={postCovers[lead.id]}
+                  alt=""
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 100vw, 520px"
+                  className="object-cover object-left-top transition-transform duration-700 group-hover:scale-[1.04]"
+                />
+              ) : (
+                <span className="absolute inset-0 p-8 flex items-end text-white text-4xl font-medium tracking-[-0.04em]">{lead.tags[0]}.</span>
+              )}
+            </ImageReveal>
+            <div>
+              <div className="flex items-center gap-3 text-xs text-zinc-400">
+                <span>{lead.displayDate}</span>
+                <span className="w-1 h-1 rounded-full bg-zinc-300" />
+                <span>{lead.readTime}</span>
+              </div>
+              <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.035em] leading-[1.12] text-zinc-950 mt-3 group-hover:text-[#EB4A2B] transition-colors">
+                {lead.title}
+              </h2>
+              <p className="text-sm sm:text-base text-zinc-500 leading-relaxed mt-4 line-clamp-3">{lead.excerpt}</p>
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-950 mt-6">
+                Read article <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </span>
             </div>
+          </Link>
+        </Reveal>
+      </Section>
 
-            <h1 className="text-5xl sm:text-7xl font-black tracking-tighter uppercase leading-[0.9] text-white">
-              Field <span className="text-[#F05335] italic font-serif lowercase">Notes.</span>
-            </h1>
-
-            <p className="text-zinc-400 text-base sm:text-lg leading-relaxed max-w-xl">
-              Unfiltered notes from building SnippetsX, TomatoAI, and Awasdhara, and from working
-              full-time as a Full Stack Engineer — what actually changed, what broke, and what I&apos;d
-              do differently.
-            </p>
-          </div>
-
-          {/* THOUGHTS LIST */}
-          <div className="divide-y divide-zinc-900">
-            {thoughts.map((thought) => (
+      <Section id="archive" label="All Posts">
+        <Stagger className={`border-t ${LINE}`}>
+          {rest.map((t) => (
+            <StaggerItem key={t.id} className={`border-b ${LINE}`}>
               <Link
-                key={thought.id}
-                href={`/thoughts/${thought.id}`}
-                className="group block py-8 first:pt-0"
+                href={`/thoughts/${t.id}`}
+                className="group grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[140px_minmax(0,1fr)_auto] items-start gap-x-8 gap-y-2 py-8"
               >
-                <div className="flex items-start justify-between gap-4">
-                  <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-snug group-hover:text-[#F05335] transition-colors max-w-2xl">
-                    {thought.title}
-                  </h2>
-                  <ArrowUpRight className="w-6 h-6 text-[#F05335] flex-shrink-0 mt-1 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-                </div>
-
-                <p className="text-sm sm:text-base text-zinc-400 leading-relaxed mt-3 max-w-2xl">
-                  {thought.excerpt}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-5 text-xs font-semibold text-zinc-500">
-                  <time dateTime={thought.date}>{thought.displayDate}</time>
-                  <span className="w-1 h-1 rounded-full bg-zinc-700" />
-                  <span>{thought.readTime}</span>
-                  <span className="w-1 h-1 rounded-full bg-zinc-700" />
-                  <div className="flex flex-wrap gap-1.5">
-                    {thought.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-bold text-zinc-400 uppercase tracking-wide"
-                      >
+                <span className="text-sm text-zinc-400 md:pt-1">{t.displayDate}</span>
+                <span className="col-span-2 md:col-span-1 row-start-2 md:row-start-auto">
+                  <span className="block text-lg sm:text-xl font-semibold tracking-tight leading-snug text-zinc-950 group-hover:text-[#EB4A2B] transition-colors">
+                    {t.title}
+                  </span>
+                  <span className="block text-sm text-zinc-500 leading-relaxed mt-2 line-clamp-2 max-w-2xl">{t.excerpt}</span>
+                  <span className="flex flex-wrap gap-1.5 mt-4">
+                    {t.tags.map((tag) => (
+                      <span key={tag} className={`px-2.5 py-0.5 border ${LINE} rounded-full text-[11px] font-medium text-zinc-500`}>
                         {tag}
                       </span>
                     ))}
-                  </div>
-                </div>
+                  </span>
+                </span>
+                <span className="row-start-1 col-start-2 md:col-start-auto flex items-center gap-4">
+                  <span className="hidden sm:block text-xs text-zinc-400">{t.readTime}</span>
+                  <span className="w-10 h-10 rounded-full border border-zinc-200 flex items-center justify-center group-hover:bg-zinc-950 group-hover:border-zinc-950 group-hover:text-white transition-colors">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
+                </span>
               </Link>
-            ))}
-          </div>
-        </div>
-      </PageTransition>
-    </div>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </Section>
+    </PageShell>
   );
 }

@@ -1,0 +1,26 @@
+{
+  "name": "geo-health-check",
+  "vars": {
+    "targetUrl": "https://example.com"
+  },
+  "steps": [
+    {
+      "type": "goto",
+      "url": "{{vars.targetUrl}}",
+      "waitUntil": "domcontentloaded"
+    },
+    {
+      "type": "waitForSelector",
+      "selector": "h1"
+    },
+    {
+      "type": "extract",
+      "name": "heading",
+      "selector": "h1"
+    },
+    {
+      "type": "scroll",
+      "y": 300
+    }
+  ]
+}

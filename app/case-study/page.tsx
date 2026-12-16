@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import CaseStudyClient from "./CaseStudyClient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "Case Studies — Aman Kumar | Full Stack Engineer Work History",
@@ -31,5 +33,8 @@ export const metadata: Metadata = {
 };
 
 export default function CaseStudyPage() {
-  return <CaseStudyClient />;
+  return <>
+      <JsonLd data={breadcrumbSchema([{ name: "Case Studies", path: "/case-study" }])} />
+      <CaseStudyClient />
+    </>;
 }

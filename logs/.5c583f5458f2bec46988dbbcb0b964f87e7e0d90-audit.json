@@ -1,0 +1,20 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "E:\\all projects\\New folder (5)\\portfolio\\logs\\.5c583f5458f2bec46988dbbcb0b964f87e7e0d90-audit.json",
+    "files": [
+        {
+            "date": 1796637194220,
+            "name": "E:\\all projects\\New folder (5)\\portfolio\\logs\\automation-2026-12-07.log",
+            "hash": "3f228d5e79125167615f8b32bdef334a5a7d549a4f9cbf7689fa504821a2958d"
+        },
+        {
+            "date": 1796709099321,
+            "name": "E:\\all projects\\New folder (5)\\portfolio\\logs\\automation-2026-12-08.log",
+            "hash": "50a0bdf9bea54914f9b339c6fdde2652d04a5d8e84c5aca5320b107683d729c0"
+        }
+    ],
+    "hashType": "sha256"
+}
