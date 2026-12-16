@@ -457,13 +457,13 @@ export function SiteFooter() {
             ))}
           </Reveal>
 
-          <ImageReveal className="relative w-40 sm:w-44 aspect-[3/4] overflow-hidden bg-[radial-gradient(120%_90%_at_50%_0%,#F05335_0%,#E2401F_50%,#9E2410_100%)] order-1 lg:order-2">
+          <ImageReveal className="group/portrait relative w-48 sm:w-56 lg:w-60 aspect-[1096/1436] overflow-hidden rounded-2xl bg-[#C81E0A] shadow-[0_30px_60px_-30px_rgba(200,30,10,0.55)] order-1 lg:order-2">
             <Image
-              src="/hero-portrait.webp"
-              alt="Aman Kumar"
+              src="/footer-portrait.webp"
+              alt="Aman Kumar in profile against a crimson backdrop"
               fill
-              sizes="180px"
-              className="object-cover object-top [filter:brightness(0.8)_contrast(1.1)]"
+              sizes="(max-width: 640px) 192px, 240px"
+              className="object-cover object-center transition-transform duration-700 ease-out group-hover/portrait:scale-[1.04]"
             />
           </ImageReveal>
 

@@ -102,11 +102,11 @@ export function RevealText({
             {line.split(" ").map((word, wi) => {
               const i = index++;
               return (
-                <span key={wi} className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em]">
+                <span key={wi} className="inline-block overflow-hidden align-bottom pt-[0.12em] -mt-[0.12em] pb-[0.26em] -mb-[0.26em]">
                   <motion.span
                     className="inline-block will-change-transform"
                     variants={{
-                      hidden: { y: "105%" },
+                      hidden: { y: "140%" },
                       show: { y: "0%", transition: { duration: 0.9, ease: EASE_OUT, delay: delay + i * 0.05 } },
                     }}
                   >

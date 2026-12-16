@@ -2,154 +2,222 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { Button } from "./button";
-import { Input } from "./input";
-import { MessageCircle, Send, X, Bot, User, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ArrowUp, ArrowRight } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { Morph, SwapLabel, BurgerIcon, usePanelWidth } from "@/components/motion/morph";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
 }
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+const SUGGESTIONS = ["What has Aman built?", "What's his tech stack?", "Is he open to new work?"];
+
+/**
+ * AI assistant. A pill in the corner that morphs into a chat panel, using the same
+ * width/height morph as the navbar. Anchored bottom-right, so it grows up and to the left.
+ */
 export function Chat() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const chatContainerRef = useRef<HTMLDivElement>(null);
-
-  const scrollToBottom = () => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-    }
-  };
+  const [loading, setLoading] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const width = usePanelWidth(380, 32);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, loading]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    const t = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 380);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.clearTimeout(t);
+    };
+  }, [open]);
 
-    const userMessage = input.trim();
+  const send = async (text: string) => {
+    const content = text.trim();
+    if (!content || loading) return;
+    const next = [...messages, { role: "user" as const, content }];
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
-    setIsLoading(true);
+    setMessages(next);
+    setLoading(true);
     try {
-      const response = await fetch("/api/chat", {
+      const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: [...messages, { role: "user", content: userMessage }],
-        }),
+        body: JSON.stringify({ messages: next }),
       });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed");
-      setMessages((prev) => [...prev, { role: "assistant", content: data.message }]);
-    } catch (error: any) {
-      setMessages((prev) => [...prev, { role: "assistant", content: "Error connecting to AI service." }]);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed");
+      setMessages((m) => [...m, { role: "assistant", content: data.message }]);
+    } catch {
+      setMessages((m) => [...m, { role: "assistant", content: "Sorry, I couldn't reach the AI service. Please try again in a moment." }]);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
   return (
-    <>
-      {/* Floating Toggle Button - Toggles open & close state on click */}
-      <Button
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="fixed bottom-6 right-6 rounded-none w-12 h-12 p-0 bg-[#F05335] hover:bg-orange-600 border-2 border-white/20 shadow-[4px_4px_0px_0px_rgba(240,83,53,0.5)] z-40 transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none cursor-pointer"
-        title={isOpen ? "Close Chat" : "Open AI Assistant"}
-      >
-        {isOpen ? <X className="h-5 w-5 text-white" /> : <MessageCircle className="h-5 w-5 text-white" />}
-      </Button>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            data-lenis-prevent
-            className="fixed bottom-20 right-6 w-[320px] md:w-[360px] max-h-[80vh] bg-[#0d0d0f] border-2 border-zinc-700 shadow-[8px_8px_0px_0px_rgba(240,83,53,0.3)] z-40 overflow-hidden flex flex-col text-white rounded-none"
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
+      <Morph
+        open={open}
+        openWidth={width}
+        headerHeight={52}
+        radius={26}
+        headerClassName="pl-1.5 pr-1.5 gap-0"
+        ariaLabel="AI assistant"
+        className="bg-zinc-950 border border-white/10 text-white shadow-[0_24px_60px_-16px_rgba(0,0,0,0.55)]"
+        left={<span className="block" />}
+        right={
+          <button
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-label={open ? "Close AI Assistant" : "Open AI Assistant"}
+            className="flex items-center gap-3 h-10 pl-4 pr-1.5 rounded-full bg-white text-zinc-950 text-sm font-semibold cursor-pointer"
           >
-            {/* HEADER */}
-            <div className="relative z-10 p-3.5 border-b-2 border-zinc-800 flex justify-between items-center bg-zinc-950">
-              <span className="font-black uppercase tracking-wider text-[11px] flex items-center gap-2 text-white">
-                <span className="w-2 h-2 bg-[#F05335] rounded-full animate-pulse" /> AI_ASSISTANT.SH
-              </span>
-              <Button variant="ghost" size="icon" className="h-7 w-7 rounded-none text-zinc-400 hover:text-white hover:bg-zinc-900 cursor-pointer" onClick={() => setIsOpen(false)}>
-                <X size={16} className="text-white" />
-              </Button>
-            </div>
-
-            {/* MESSAGE AREA */}
-            <div
-              ref={chatContainerRef}
-              data-lenis-prevent
-              className="relative z-10 h-[340px] max-h-[60vh] overflow-y-auto p-4 space-y-4 bg-[#0d0d0f] text-white overscroll-contain scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-zinc-900"
-            >
-              {messages.length === 0 && (
-                <div className="text-center py-10 text-zinc-500 text-xs font-mono">
-                  <Bot size={28} className="mx-auto mb-2 text-[#F05335] opacity-80" />
-                  Ask me anything about Aman&apos;s projects, skills, or experience!
+            <SwapLabel on={open} a="Ask AI" b="Close" />
+            <BurgerIcon open={open} />
+          </button>
+        }
+      >
+        <div className="px-2 pb-2">
+          {/* Messages */}
+          <div
+            ref={listRef}
+            data-lenis-prevent
+            className="h-[min(380px,52svh)] overflow-y-auto overscroll-contain px-2 py-3 space-y-3 [scrollbar-width:thin] [scrollbar-color:#3f3f46_transparent]"
+          >
+            {messages.length === 0 ? (
+              <motion.div
+                initial={false}
+                animate={open ? "show" : "hidden"}
+                variants={{ show: { transition: { staggerChildren: 0.05, delayChildren: 0.12 } }, hidden: {} }}
+                className="h-full flex flex-col justify-end"
+              >
+                <motion.p
+                  variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } } }}
+                  className="text-[1.65rem] font-medium tracking-[-0.03em] leading-[1.1] text-white px-1"
+                >
+                  Hi! Ask me anything
+                  <br />
+                  <span className="text-zinc-500">about Aman&apos;s work.</span>
+                </motion.p>
+                <div className="flex flex-col items-start gap-1.5 mt-5">
+                  {SUGGESTIONS.map((s) => (
+                    <motion.button
+                      key={s}
+                      variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } } }}
+                      onClick={() => send(s)}
+                      className="group inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-white/10 text-[13px] text-zinc-300 hover:text-white hover:border-white/30 transition-colors cursor-pointer"
+                    >
+                      {s}
+                      <ArrowRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-[#F05335] group-hover:translate-x-0.5 transition-all" />
+                    </motion.button>
+                  ))}
                 </div>
-              )}
-              {messages.map((message, index) => (
-                <div key={index} className={`flex gap-2 ${message.role === "user" ? "flex-row-reverse" : "flex-row"}`}>
-                  <div className={`p-1.5 border border-zinc-700 h-fit ${message.role === "user" ? "bg-white text-black" : "bg-[#F05335] text-white"}`}>
-                    {message.role === "user" ? <User size={12} /> : <Bot size={12} />}
-                  </div>
-                  <div className={`p-3 border text-xs font-medium max-w-[85%] leading-relaxed ${message.role === "user" ? "bg-zinc-900 text-white border-zinc-700" : "bg-zinc-950 text-zinc-200 border-zinc-800"}`}>
-                    <div className="prose prose-invert prose-xs max-w-none">
+              </motion.div>
+            ) : (
+              messages.map((m, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease: EASE }}
+                  className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                >
+                  <div
+                    className={`max-w-[85%] px-4 py-2.5 text-[13px] leading-relaxed ${
+                      m.role === "user"
+                        ? "bg-white text-zinc-950 rounded-[20px] rounded-br-md"
+                        : "bg-white/[0.06] text-zinc-200 rounded-[20px] rounded-bl-md"
+                    } [&_p]:my-1 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 [&_strong]:font-semibold [&_strong]:text-white`}
+                  >
+                    {m.role === "user" ? (
+                      m.content
+                    ) : (
                       <ReactMarkdown
                         components={{
                           a: ({ href, children }) => (
                             <Link
                               href={href || "#"}
-                              onClick={() => setIsOpen(false)}
-                              className="my-1.5 px-3 py-1.5 rounded-lg bg-[#F05335] hover:bg-[#ff5d3d] text-white font-extrabold text-[11px] uppercase tracking-wider inline-flex items-center gap-1.5 shadow-[0_4px_12px_rgba(240,83,53,0.4)] transition-all hover:scale-[1.02] active:scale-[0.98] border border-white/20 no-underline cursor-pointer"
+                              onClick={() => setOpen(false)}
+                              className="my-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F05335] hover:bg-[#e04423] text-white text-xs font-semibold no-underline transition-colors"
                             >
-                              <span>{children}</span>
-                              <ArrowRight size={12} className="stroke-[3]" />
+                              {children}
+                              <ArrowRight className="w-3 h-3" />
                             </Link>
                           ),
                         }}
                       >
-                        {message.content}
+                        {m.content}
                       </ReactMarkdown>
-                    </div>
+                    )}
                   </div>
-                </div>
-              ))}
-              {isLoading && (
-                <div className="flex gap-2 items-center text-zinc-400 text-[11px] font-mono animate-pulse">
-                  <Bot size={12} className="text-[#F05335]" /> Processing response...
-                </div>
-              )}
-            </div>
+                </motion.div>
+              ))
+            )}
 
-            {/* INPUT FIELD */}
-            <form onSubmit={handleSubmit} className="relative z-10 p-3 border-t-2 border-zinc-800 bg-zinc-950">
-              <div className="flex gap-2">
-                <Input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Type message or question..."
-                  className="rounded-none border border-zinc-800 h-10 text-xs bg-[#0d0d0f] text-white placeholder:text-zinc-500 focus-visible:border-[#F05335] focus-visible:ring-0"
-                />
-                <Button type="submit" size="icon" className="h-10 w-10 bg-[#F05335] hover:bg-orange-600 text-white rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] cursor-pointer">
-                  <Send size={14} className="text-white" />
-                </Button>
-              </div>
-            </form>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+            <AnimatePresence>
+              {loading && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="inline-flex items-center gap-1 px-4 py-3.5 rounded-[20px] rounded-bl-md bg-white/[0.06]"
+                  aria-label="Assistant is typing"
+                >
+                  {[0, 1, 2].map((d) => (
+                    <motion.span
+                      key={d}
+                      className="w-1.5 h-1.5 rounded-full bg-zinc-400"
+                      animate={{ opacity: [0.3, 1, 0.3], y: [0, -2, 0] }}
+                      transition={{ duration: 0.9, repeat: Infinity, delay: d * 0.15 }}
+                    />
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Input */}
+          <motion.form
+            initial={false}
+            animate={open ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
+            transition={{ duration: 0.4, delay: open ? 0.2 : 0, ease: EASE }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(input);
+            }}
+            className="flex items-center gap-1.5 p-1.5 rounded-full bg-white/[0.06] border border-white/10 focus-within:border-white/30 transition-colors"
+          >
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask a question…"
+              aria-label="Message"
+              className="flex-1 min-w-0 bg-transparent px-3 text-sm text-white placeholder:text-zinc-500 outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || loading}
+              aria-label="Send"
+              className="w-9 h-9 shrink-0 rounded-full bg-[#F05335] text-white flex items-center justify-center hover:bg-[#e04423] disabled:bg-white/10 disabled:text-zinc-500 transition-colors cursor-pointer disabled:cursor-default"
+            >
+              <ArrowUp className="w-4 h-4" />
+            </button>
+          </motion.form>
+        </div>
+      </Morph>
+    </div>
   );
 }
