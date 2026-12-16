@@ -18,7 +18,7 @@ class EngagementSimulator {
       simulateEngagement: options.simulateEngagement ?? true,
       simulateScrolling: options.simulateScrolling ?? true,
       simulateClicks: options.simulateClicks ?? true,
-      bounceRate: options.bounceRate ?? 0.4,
+      bounceRate: options.bounceRate ?? 0.05,
       minSessionDuration: options.minSessionDuration ?? 5000,
       maxSessionDuration: options.maxSessionDuration ?? 60000,
       ...options,
@@ -61,7 +61,7 @@ class EngagementSimulator {
 
       await this.page
         .evaluate((y) => window.scrollBy({ top: y, behavior: 'smooth' }), amount)
-        .catch(() => {});
+        .catch(() => { });
 
       await this._sleep(this._randomInt(400, 1600));
 
@@ -69,7 +69,12 @@ class EngagementSimulator {
         .evaluate(() => window.scrollY + window.innerHeight >= document.body.scrollHeight - 50)
         .catch(() => false);
 
-      if (atBottom) break;
+      if (atBottom) {
+        const scrollUp = -this._randomInt(250, 600);
+        await this.page
+          .evaluate((y) => window.scrollBy({ top: y, behavior: 'smooth' }), scrollUp)
+          .catch(() => { });
+      }
     }
   }
 
@@ -113,10 +118,10 @@ class EngagementSimulator {
         // Pick a random link
         const targetUrl = links[this._randomInt(0, links.length - 1)];
         logger.debug(`[Engagement] Navigating to internal link: ${targetUrl}`);
-        
+
         await Promise.all([
-          this.page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {}),
-          this.page.goto(targetUrl).catch(() => {})
+          this.page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => { }),
+          this.page.goto(targetUrl).catch(() => { })
         ]);
 
         const remainingTime = durationMs - (Date.now() - start);
@@ -165,24 +170,29 @@ class EngagementSimulator {
     if (this.options.simulateClicks) {
       await this._simulateClicks();
     }
-    
+
     // Browse to another internal page to simulate deep engagement
     await this._clickInternalLinkAndBrowse(Math.round(targetDuration * 0.4));
 
     // Fire a manual engagement signal so GA4 doesn't classify this as a bounce
+    const engagementMs = Math.max(20000, Date.now() - start);
     await this.page
-      .evaluate(() => {
+      .evaluate((ms) => {
         window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({ event: 'user_engagement', engagement_time_msec: 20000 });
+        window.dataLayer.push({ event: 'user_engagement', engagement_time_msec: ms });
         if (typeof gtag === 'function') {
-          gtag('event', 'user_engagement', { engagement_time_msec: 20000 });
+          gtag('event', 'user_engagement', { engagement_time_msec: ms });
         }
-      })
-      .catch(() => {});
+      }, engagementMs)
+      .catch(() => { });
 
-    const elapsed = Date.now() - start;
-    if (elapsed < targetDuration) {
-      await this._sleep(targetDuration - elapsed);
+    const remaining = targetDuration - (Date.now() - start);
+    if (remaining > 0) {
+      if (this.options.simulateScrolling) {
+        await this._simulateScrolling(remaining);
+      } else {
+        await this._sleep(remaining);
+      }
     }
 
     logger.debug(`[Engagement] Session completed in ${Date.now() - start}ms`);

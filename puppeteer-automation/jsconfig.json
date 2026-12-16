@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "checkJs": false
+  },
+  "exclude": [
+    "node_modules",
+    "user_data",
+    "metrics",
+    "logs",
+    "sessions",
+    "screenshots"
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "concurrency": 5,
+  "concurrency": 6,
   "headless": true,
   "stealth": true,
   "sessionPersistence": false,
@@ -11,6 +11,25 @@
   "userDataDir": "./user_data",
   "proxyRotation": "per_session",
   "proxies": [],
+  "proxyPool": {
+    "storePath": "./sessions/proxy-store.json",
+    "maxStored": 1000,
+    "minLivePerCountry": {
+      "US": 16,
+      "GB": 6,
+      "IN": 6
+    }
+  },
+  "returningUsers": {
+    "enabled": true,
+    "ratio": 0.35,
+    "minReturnGapMs": 1800000,
+    "allowEarlyReturnForTesting": true,
+    "maxStoredVisitors": 5000,
+    "maxVisitsPerVisitor": 8,
+    "intraRunSeedThreshold": 30,
+    "proxyStrategy": "prefer_stored"
+  },
   "captchaService": null,
   "captchaApiKey": null,
   "defaultTimeout": 45000,
@@ -21,24 +40,41 @@
   "staggeredStart": true,
   "staggerDelayMs": 800,
   "networkDelayMs": 0,
-  "targetCountry": "all",
+  "defaultUsers": 1000,
+  "targetCountry": ["US", "GB", "IN"],
+  "countryWeights": {
+    "US": 0.65,
+    "GB": 0.20,
+    "IN": 0.15
+  },
+  "dynamicTargets": {
+    "enabled": false,
+    "baseUrl": "https://snippetsx.com",
+    "uniquePerVisitor": true,
+    "includeSitemaps": true
+  },
   "ga4Evasion": {
     "enabled": true,
+    "referrerMode": "google_organic",
     "simulateEngagement": true,
     "simulateScrolling": true,
     "simulateClicks": true,
     "handleCookieConsent": true,
-    "bounceRate": 0.22,
-    "stayTimePerPageMs": 150000,
-    "minSessionDuration": 1200000,
-    "maxSessionDuration": 80000
+    "bounceRate": 0.04,
+    "stayTimePerPageMs": 170000,
+    "minSessionDuration": 500000,
+    "maxSessionDuration": 540000
   },
   "targets": [
     "https://snippetsx.com/",
-    "https://snippetsx.com/",
-    "https://snippetsx.com/aman",
-    "https://snippetsx.com/yash",
-    "https://snippetsx.com/code-snippets",
-    "https://snippetsx.com/auth"
+    "https://snippetsx.com/react-online-compiler",
+    "https://snippetsx.com/docs/execution",
+    "https://snippetsx.com/online-python-compiler",
+    "https://snippetsx.com/online-html-compiler",
+    "https://snippetsx.com/online-javascript-compiler",
+    "https://snippetsx.com/online-ruby-compiler",
+    "https://snippetsx.com/online-go-compiler",
+    "https://snippetsx.com/online-typescript-compiler",
+    "https://snippetsx.com/online-code-editor"
   ]
 }

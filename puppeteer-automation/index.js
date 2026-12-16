@@ -60,6 +60,10 @@ async function loadConfig() {
     headless: cliOptions.headless !== undefined ? cliOptions.headless : (fileConfig.headless ?? true),
     stealth: fileConfig.stealth ?? true,
     sessionPersistence: fileConfig.sessionPersistence ?? true,
+    isolateSessions: fileConfig.isolateSessions ?? false,
+    generateNewIdentityPerSession: fileConfig.generateNewIdentityPerSession ?? false,
+    clearCookiesBetweenSessions: fileConfig.clearCookiesBetweenSessions ?? false,
+    clearStorageBetweenSessions: fileConfig.clearStorageBetweenSessions ?? false,
     sessionsDir: fileConfig.sessionsDir || './sessions',
     userDataDir: fileConfig.userDataDir || './user_data',
     proxyRotation: fileConfig.proxyRotation || 'per_session',
@@ -74,6 +78,8 @@ async function loadConfig() {
     metricsDir: fileConfig.metricsDir || './metrics',
     staggeredStart: fileConfig.staggeredStart ?? true,
     staggerDelayMs: fileConfig.staggerDelayMs || 1500,
+    networkDelayMs: fileConfig.networkDelayMs || 0,
+    ga4Evasion: fileConfig.ga4Evasion || {},
   };
 
   logger.info('[Config] Configuration loaded', {
@@ -177,15 +183,20 @@ async function processTask(url, config, services) {
 
       // ── Get traffic context (referrer, session duration, bounce decision) ───
       const ga4Config = config.ga4Evasion || {};
-      const trafficCtx = getTrafficContext();
+      const trafficCtx = getTrafficContext({
+        referrerMode: ga4Config.referrerMode,
+        bounceRate: ga4Config.bounceRate,
+        minSessionDuration: ga4Config.minSessionDuration,
+        maxSessionDuration: ga4Config.maxSessionDuration,
+      });
 
       // ── Complete Session Isolation ──────────────────────────────────────────
       if (config.isolateSessions) {
         // Clear cookies & cache via CDP
         try {
           const client = await page.target().createCDPSession();
-          await client.send('Network.clearBrowserCookies').catch(() => {});
-          await client.send('Network.clearBrowserCache').catch(() => {});
+          await client.send('Network.clearBrowserCookies').catch(() => { });
+          await client.send('Network.clearBrowserCache').catch(() => { });
         } catch (e) {
           sessionLogger.warn(`[Task] CDP cache clear failed (ignoring): ${e.message}`);
         }
@@ -197,9 +208,9 @@ async function processTask(url, config, services) {
               length: 0,
               key: () => null,
               getItem: () => null,
-              setItem: () => {},
-              removeItem: () => {},
-              clear: () => {}
+              setItem: () => { },
+              removeItem: () => { },
+              clear: () => { }
             };
             Object.defineProperty(window, 'localStorage', { get: () => emptyStorage, configurable: true });
             Object.defineProperty(window, 'sessionStorage', { get: () => emptyStorage, configurable: true });
@@ -273,12 +284,13 @@ async function processTask(url, config, services) {
         // Use GA4-aware EngagementSimulator
         const engager = new EngagementSimulator(page, {
           ...ga4Config,
-          bounceRate: ga4Config.bounceRate ?? trafficCtx.isBounce ? 1 : 0,
+          bounceRate: ga4Config.bounceRate ?? (trafficCtx.isBounce ? 1 : 0),
           minSessionDuration: ga4Config.minSessionDuration ?? 5000,
           maxSessionDuration: ga4Config.maxSessionDuration ?? 60000,
         });
 
-        const engResult = await engager.runSession(trafficCtx.isBounce);
+        const forceBounce = ga4Config.bounceRate !== undefined ? undefined : trafficCtx.isBounce;
+        const engResult = await engager.runSession(forceBounce);
         const ga4 = await engager.verifyGA4Collection();
 
         sessionLogger.info(`[Task] Engagement done — bounced: ${engResult.bounced}, GA4 events: ${ga4.ga4Events}`);
@@ -318,7 +330,7 @@ async function processTask(url, config, services) {
       sessionLogger.info(`[Task] ✓ Completed ${url} in ${totalTimeMs}ms`);
 
       // Navigate away to trigger 'visibilitychange' and 'unload' analytics beacons
-      await page.goto('about:blank').catch(() => {});
+      await page.goto('about:blank').catch(() => { });
       await new Promise(r => setTimeout(r, 1500));
 
       // ── Cleanup ────────────────────────────────────────────────────────────
@@ -339,13 +351,13 @@ async function processTask(url, config, services) {
             await captureScreenshot(pages[0], config.screenshotsDir, `failure_${sessionId}`);
           }
         }
-      } catch (_) {}
+      } catch (_) { }
 
       // Close browser on error
       if (browser) {
         try {
           await browser.close();
-        } catch (_) {}
+        } catch (_) { }
         browser = null;
       }
       await cleanupUserDataDir(engine);

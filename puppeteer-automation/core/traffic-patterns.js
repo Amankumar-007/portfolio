@@ -8,6 +8,8 @@
  * real human traffic patterns GA4 expects to see.
  */
 
+const { buildGoogleOrganicReferrer } = require('./realism');
+
 // ─── Referrer Pool ─────────────────────────────────────────────────────────────
 
 const REFERRERS = {
@@ -57,9 +59,14 @@ const TRAFFIC_WEIGHTS = {
 
 /**
  * Pick a weighted random referrer that looks like natural traffic.
+ * @param {{referrerMode?: string, countryCode?: string}} [options]
  * @returns {string|undefined} Referrer URL or undefined for direct
  */
-function getRandomReferrer() {
+function getRandomReferrer(options = {}) {
+  if (String(options?.referrerMode || '').toLowerCase() === 'google_organic') {
+    return buildGoogleOrganicReferrer(options.countryCode);
+  }
+
   const rand = Math.random();
   let cumulative = 0;
 
@@ -100,11 +107,11 @@ function getSessionDuration(minMs = 3000, maxMs = 120000) {
 
 /**
  * Determine if this session should be a bounce (quick exit).
- * Uses configurable bounce rate (default 40% — matches real web average).
- * @param {number} [rate=0.4] - Bounce probability 0–1
+ * Uses configurable bounce rate (default 5%).
+ * @param {number} [rate=0.05] - Bounce probability 0–1
  * @returns {boolean}
  */
-function shouldBounce(rate = 0.4) {
+function shouldBounce(rate = 0.05) {
   return Math.random() < rate;
 }
 
@@ -112,24 +119,34 @@ function shouldBounce(rate = 0.4) {
 
 /**
  * Get a full traffic context object matching what GA4 uses for attribution.
+ * @param {{referrerMode?: string, countryCode?: string, bounceRate?: number, minSessionDuration?: number, maxSessionDuration?: number}} [options]
  * @returns {object}
  */
-function getTrafficContext() {
-  const rand = Math.random();
-  let cumulative = 0;
+function getTrafficContext(options = {}) {
+  const isGoogleOrganic = String(options?.referrerMode || '').toLowerCase() === 'google_organic';
   let source = 'direct';
+  let referrer;
 
-  for (const [s, weight] of Object.entries(TRAFFIC_WEIGHTS)) {
-    cumulative += weight;
-    if (rand < cumulative) { source = s; break; }
+  if (isGoogleOrganic) {
+    source = 'google';
+    referrer = buildGoogleOrganicReferrer(options.countryCode);
+  } else {
+    const rand = Math.random();
+    let cumulative = 0;
+
+    for (const [s, weight] of Object.entries(TRAFFIC_WEIGHTS)) {
+      cumulative += weight;
+      if (rand < cumulative) { source = s; break; }
+    }
+
+    referrer = source === 'direct' ? undefined : (() => {
+      const pool = REFERRERS[source] || [];
+      return pool[Math.floor(Math.random() * pool.length)];
+    })();
   }
 
-  const referrer = source === 'direct' ? undefined : (() => {
-    const pool = REFERRERS[source] || [];
-    return pool[Math.floor(Math.random() * pool.length)];
-  })();
-
   const utmMap = {
+    google: { utm_source: 'google', utm_medium: 'organic' },
     search: { utm_source: 'google', utm_medium: 'organic' },
     social: { utm_source: referrer?.includes('linkedin') ? 'linkedin' : 'social', utm_medium: 'social' },
     referral: { utm_source: 'referral', utm_medium: 'referral' },
@@ -140,8 +157,8 @@ function getTrafficContext() {
     source,
     referrer,
     utm: utmMap[source] || {},
-    sessionDuration: getSessionDuration(),
-    isBounce: shouldBounce(),
+    sessionDuration: getSessionDuration(options.minSessionDuration, options.maxSessionDuration),
+    isBounce: shouldBounce(options.bounceRate ?? 0.05),
   };
 }
 

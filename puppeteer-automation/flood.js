@@ -1,50 +1,65 @@
+/* eslint-env node, browser */
 'use strict';
 
 /**
  * flood.js — Run multiple automation cycles against your own site
- * to generate a visible traffic spike in your analytics dashboard.
+ * to generate realistic traffic in your analytics dashboard.
  *
  * ⚠️  Only use this on your OWN site. Never on others.
  *
  * Usage:
- *   node flood.js                     # 5 cycles, 5 concurrent, your config.json URLs
- *   node flood.js --cycles 20         # 20 cycles
- *   node flood.js --concurrency 8     # 8 parallel browsers
+ *   node flood.js                           # uses defaultUsers (1000) + dynamicTargets from config.json
+ *   node flood.js --users 1000              # 1,000 visitors on unique dynamic URLs
+ *   node flood.js --country US,GB,IN        # override target countries
+ *   node flood.js --cycles 5                # 5 cycles using config.json seed targets
+ *   node flood.js --concurrency 6           # 6 parallel browsers
  *   node flood.js --url https://amankumarr.in --cycles 10
- *   node flood.js --cycles 10 --delay 3000   # 3s gap between cycles
- *
- * What counts as a "visit" in analytics:
- *   - Each browser = 1 unique session (different fingerprint)
- *   - sessionPersistence: false = fresh cookies each time = new user
- *   - Stealth mode = looks like real Chrome browser
- *   - Human scroll simulation = realistic engagement
  */
 
 require('dotenv').config();
 const { program } = require('commander');
-const { execSync } = require('child_process');
 process.setMaxListeners(0);
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
+const axios = require('axios');
 
-// Reuse the existing framework modules
-const BrowserEngine = require('./core/browser');
-const HumanBehavior = require('./core/behavior');
-const EngagementSimulator = require('./core/engagement');
-const { handleCookieConsent } = require('./core/consent');
-const { getTrafficContext } = require('./core/traffic-patterns');
-const { generateNewGA4Identity, triggerFirstVisitEvent, verifyNewUserTracking } = require('./core/ga4');
+const { pickDeviceBase, buildVisitorProfile, applyVisitorProfile, simulateRealisticSession } = require('./core/realism');
+const {
+  getCountryCodes,
+  normalizeCountryWeights,
+  pickWeightedCountry,
+  fetchCountryProxyCandidates,
+  verifyCountryProxyPools,
+} = require('./core/proxy-pool');
+const { buildUniqueDynamicTargets } = require('./core/dynamic-targets');
+const { ProxyStore } = require('./core/proxy-store');
+const {
+  VisitorStore,
+  prepareCookiesForReturn,
+  applyReturningCookies,
+  capturePageState,
+} = require('./core/visitor-store');
 const PQueue = require('p-queue').default;
-const logger = require('./utils/logger');
 
 program
   .name('flood')
   .description('Run repeated visits to your own site for traffic testing')
-  .option('--url <url>', 'Target URL (overrides config.json)')
+  .option('--url <url>', 'Target URL (overrides config.json and disables dynamic URL generation)')
   .option('--cycles <n>', 'Number of visit cycles to run', '5')
-  .option('--concurrency <n>', 'Parallel browsers per cycle', '5')
-  .option('--delay <ms>', 'Delay between cycles in ms', '2000')
+  .option('--users <n>', 'Exact total number of visitors to send (overrides --cycles)')
+  .option('--concurrency <n>', 'Parallel browsers per cycle (overrides config.json)')
+  .option('--delay <ms>', 'Delay between waves in ms', '2000')
+  .option('--country <codes>', 'Target country code(s), e.g. US,GB,IN (overrides config.json)')
+  .option('--referrer-mode <mode>', 'Referrer attribution mode (google_organic or mixed)')
+  .option('--returning-ratio <n>', 'Fraction of visits to send as returning users (0-1)')
+  .option('--bounce-rate <n>', 'Fraction of visits that bounce early (0-1)')
+  .option('--proxy-strategy <mode>', 'Proxy choice for returning users (prefer_stored or rotate_country)')
+  .option('--refresh-proxies', 'Force fetching fresh public proxy candidates on startup')
+  .option('--dynamic', 'Generate unique dynamic URLs instead of only targets from config.json')
+  .option('--max-runtime-minutes <m>', 'Gracefully stop queueing new visits after N minutes')
+  .option('--shard <n>', 'Shard index (1-based) for parallel runners', '1')
+  .option('--shards <n>', 'Total parallel shard count', '1')
   .option('--config <path>', 'Config file path', './config.json')
   .parse(process.argv);
 
@@ -64,7 +79,7 @@ const hr = (ch = '─') => C.dim + ch.repeat(W) + C.reset;
 // ─── Load Config ──────────────────────────────────────────────────────────────
 function loadConfig() {
   let cfg = {
-    concurrency: parseInt(opts.concurrency),
+    concurrency: 5,
     defaultTimeout: 30000,
     headless: true,
     userDataDir: './user_data',
@@ -77,7 +92,35 @@ function loadConfig() {
   } catch (_) { }
 
   // CLI overrides
-  cfg.concurrency = parseInt(opts.concurrency) || cfg.concurrency || 5;
+  if (opts.concurrency) {
+    cfg.concurrency = parseInt(opts.concurrency, 10) || cfg.concurrency;
+  }
+  cfg.concurrency = cfg.concurrency || 5;
+  if (opts.country) {
+    cfg.targetCountry = getCountryCodes(opts.country);
+  }
+  if (opts.referrerMode) {
+    cfg.ga4Evasion = { ...(cfg.ga4Evasion || {}), referrerMode: opts.referrerMode };
+  }
+  if (opts.returningRatio !== undefined) {
+    const ratio = parseFloat(opts.returningRatio);
+    if (Number.isFinite(ratio)) {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      cfg.returningUsers = { ...(cfg.returningUsers || {}), enabled: clamped > 0, ratio: clamped };
+    }
+  }
+  if (opts.proxyStrategy) {
+    cfg.returningUsers = { ...(cfg.returningUsers || {}), proxyStrategy: opts.proxyStrategy };
+  }
+  if (opts.bounceRate !== undefined) {
+    const br = parseFloat(opts.bounceRate);
+    if (Number.isFinite(br)) {
+      cfg.ga4Evasion = { ...(cfg.ga4Evasion || {}), bounceRate: Math.max(0, Math.min(1, br)) };
+    }
+  }
+  if (opts.dynamic) {
+    cfg.dynamicTargets = { ...(cfg.dynamicTargets || {}), enabled: true };
+  }
   if (opts.url) cfg.targets = [opts.url];
 
   return cfg;
@@ -85,77 +128,116 @@ function loadConfig() {
 
 // ─── Single Visit ─────────────────────────────────────────────────────────────
 
-// Load puppeteer directly for the minimal, diagnose-style visitor approach
 const puppeteer = require('puppeteer-extra');
 const StealthPlugin = require('puppeteer-extra-plugin-stealth');
 puppeteer.use(StealthPlugin());
 
-// User-agent pool — rotated per session for fingerprint diversity
-const USER_AGENTS = [
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_2_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.2; rv:121.0) Gecko/20100101 Firefox/121.0',
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0',
-];
+async function closeBrowserSafely(browser) {
+  if (!browser) return;
+  try {
+    await Promise.race([
+      browser.close(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('close timeout')), 3500)),
+    ]);
+  } catch (_) {
+    try {
+      const proc = browser.process();
+      if (proc && !proc.killed) proc.kill('SIGKILL');
+    } catch (_) { }
+  }
+}
 
-const VIEWPORTS = [
-  { width: 1920, height: 1080 },
-  { width: 1440, height: 900 },
-  { width: 1536, height: 864 },
-  { width: 1280, height: 720 },
-  { width: 1600, height: 900 },
-];
+function formatErr(err) {
+  if (!err) return 'Unknown error';
+  const msg = typeof err === 'string' ? err : (err.message || String(err));
+  return String(msg).slice(0, 100);
+}
 
-const REFERRERS = [
-  'https://www.google.com/',
-  'https://www.google.co.in/',
-  'https://www.bing.com/',
-  'https://duckduckgo.com/',
-  '',  // direct traffic
-];
+async function detectDirectGeo() {
+  try {
+    const r = await axios.get('http://ip-api.com/json/?fields=countryCode,timezone', { timeout: 4500 });
+    if (r.data && r.data.countryCode) return r.data;
+  } catch (_) { }
+  try {
+    const r = await axios.get('https://ipwho.is/', { timeout: 4500 });
+    if (r.data && r.data.country_code) {
+      return { countryCode: r.data.country_code, timezone: r.data.timezone?.id };
+    }
+  } catch (_) { }
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
+  const cc = tz.includes('Kolkata') || tz.includes('Calcutta')
+    ? 'IN'
+    : tz.includes('London')
+      ? 'GB'
+      : 'US';
+  return { countryCode: cc, timezone: tz };
+}
+
+function pickDistinctUrlForVisitor(defaultUrl, visitor, allVisitUrls = [], fallbackUrls = []) {
+  const seen = new Set(Array.isArray(visitor?.visitedUrls) ? visitor.visitedUrls : []);
+  if (!seen.has(defaultUrl)) return defaultUrl;
+
+  if (allVisitUrls.length > 0) {
+    const start = Math.floor(Math.random() * allVisitUrls.length);
+    for (let offset = 0; offset < allVisitUrls.length; offset++) {
+      const candidate = allVisitUrls[(start + offset) % allVisitUrls.length];
+      if (candidate && !seen.has(candidate)) return candidate;
+    }
+  }
+  for (const candidate of fallbackUrls) {
+    if (candidate && !seen.has(candidate)) return candidate;
+  }
+  return defaultUrl;
+}
 
 /**
- * One unique visit = one new user in GA4.
- *
- * Uses the exact same minimal Puppeteer setup as diagnose_ga4.js (which works).
- * NO BrowserEngine, NO request interception — these were silently preventing
- * gtag/GA4 scripts from loading, causing 0 active users.
- *
- * Uniqueness per visit:
- *  - Fresh, isolated Chrome profile (userDataDir) per session
- *  - Unique _ga cookie planted before navigation → new Client ID → new user
- *  - Rotated User-Agent + viewport per session
+ * One unique visit = either a new user (clean profile) or a returning user (restored
+ * _ga cookies + device + localStorage from VisitorStore) visiting a distinct URL.
  */
-async function singleVisit(url, config, visitNum, cycleNum, proxyUrl) {
+async function singleVisit(url, config, visitNum, cycleNum, proxyEntry, geo = null, fallbackTargets = [], visitContext = {}) {
+  const { returningVisitor = null, visitorStore = null } = visitContext;
   const sessionId = `flood_${uuidv4().slice(0, 8)}`;
   const startMs = Date.now();
+  const deviceBase = pickDeviceBase(returningVisitor?.deviceSpec || null);
+  const proxyUrl = proxyEntry ? proxyEntry.url : null;
 
-  // Pick random fingerprint for this session
-  const ua = USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
-  const vp = VIEWPORTS[Math.floor(Math.random() * VIEWPORTS.length)];
-  const referrer = REFERRERS[Math.floor(Math.random() * REFERRERS.length)];
-
-  // Each session gets its own isolated Chrome profile directory
   const sessionDir = path.join(path.resolve(config.userDataDir || './user_data'), sessionId);
   try { fs.mkdirSync(sessionDir, { recursive: true }); } catch (_) { }
 
   let browser;
-  try {
-    // ── Launch browser (same minimal args as working diagnose_ga4.js) ────────
+  let timer;
+  const ga4Cfg = config.ga4Evasion || {};
+  const expectedMaxSessionMs = Math.max(
+    ga4Cfg.maxSessionDuration || 0,
+    ga4Cfg.minSessionDuration || 0,
+    (ga4Cfg.stayTimePerPageMs || 14000) * 4,
+    60000
+  );
+  const hardTimeoutMs = expectedMaxSessionMs + (proxyUrl ? 60000 : 90000);
+
+  const runSession = async () => {
     const browserArgs = [
       '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
       '--disable-gpu',
       '--disable-blink-features=AutomationControlled',
-      `--window-size=${vp.width},${vp.height}`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-infobars',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+      `--window-size=${deviceBase.device.viewport.width},${deviceBase.device.viewport.height}`,
     ];
     if (proxyUrl) {
       browserArgs.push(`--proxy-server=${proxyUrl}`);
+      // Route GA4 beacons through the proxy when verified for GA tunneling so GA4
+      // attributes the session to the proxy's country (US/GB/IN). Only bypass if unverified.
+      if (!proxyEntry.gaTunnelOk) {
+        browserArgs.push('--proxy-bypass-list=*.google-analytics.com,*.googletagmanager.com,analytics.google.com,www.google-analytics.com,region1.google-analytics.com');
+      }
     }
 
     browser = await puppeteer.launch({
@@ -164,141 +246,93 @@ async function singleVisit(url, config, visitNum, cycleNum, proxyUrl) {
       args: browserArgs,
       ignoreHTTPSErrors: true,
       defaultViewport: null,
+      ...(process.env.PUPPETEER_EXECUTABLE_PATH && { executablePath: process.env.PUPPETEER_EXECUTABLE_PATH }),
+    });
+
+    const browserVersion = await browser.version().catch(() => 'Chrome/121.0.6167.85');
+    const profile = buildVisitorProfile(browserVersion, deviceBase, geo, {
+      referrerMode: config.ga4Evasion?.referrerMode || 'mixed',
+      targetUrl: url,
+      hardwareConcurrency: returningVisitor?.hardwareConcurrency,
+      deviceMemory: returningVisitor?.deviceMemory,
+      noiseSeed: returningVisitor?.noiseSeed,
     });
 
     const page = await browser.newPage();
-    await page.setViewport(vp);
-    await page.setUserAgent(ua);
+    await applyVisitorProfile(page, profile);
 
-    // ── Track GA4 hits so we can report them ──────────────────────────────
+    if (returningVisitor) {
+      const preparedCookies = prepareCookiesForReturn(returningVisitor.cookies || []);
+      await applyReturningCookies(page, preparedCookies);
+
+      const savedLs = returningVisitor.localStorage;
+      if (savedLs && typeof savedLs === 'object' && Object.keys(savedLs).length > 0) {
+        const lsOrigin = (() => { try { return new URL(url).origin; } catch (_) { return ''; } })();
+        if (lsOrigin) {
+          await page.evaluateOnNewDocument((expectedOrigin, entries) => {
+            if (window.location.origin !== expectedOrigin) return;
+            for (const [k, v] of Object.entries(entries)) {
+              try {
+                if (localStorage.getItem(k) === null) localStorage.setItem(k, v);
+              } catch (_) { }
+            }
+          }, lsOrigin, savedLs);
+        }
+      }
+    }
+
     let ga4Hits = 0;
+    let mainDocStatus = null;
     page.on('request', req => {
       if (req.url().includes('/g/collect') || req.url().includes('google-analytics.com/collect')) {
         ga4Hits++;
       }
     });
-
-    // ── DO NOT set _ga cookie manually ───────────────────────────────────
-    // Each session has a fresh isolated userDataDir with ZERO cookies.
-    // When GA4 loads and finds no _ga cookie, it:
-    //   1. Creates a brand-new client ID
-    //   2. Automatically fires the `first_visit` event
-    //   3. Counts this session as a NEW USER in analytics
-    //
-    // If we pre-set the _ga cookie, GA4 sees an "existing" user → returning user, NOT new.
-    // The isolated userDataDir is all we need for a guaranteed new user identity.
-
-    // ── Navigate — domcontentloaded ensures basic page load, avoiding proxy timeouts ────────
-    // With a fresh profile (no _ga cookie), GA4 automatically fires:
-    //   first_visit + session_start + page_view
-    // We don't need to fire anything manually — GA4 handles it natively.
-    await page.goto(url, {
-      waitUntil: 'domcontentloaded',
-      timeout: config.defaultTimeout || 35000,
-      ...(referrer && { referer: referrer }),
+    page.on('response', res => {
+      try {
+        const req = res.request();
+        if (req.isNavigationRequest() && req.frame() === page.mainFrame()) {
+          mainDocStatus = res.status();
+        }
+      } catch (_) { }
     });
 
+    const navTimeout = proxyUrl
+      ? Math.min(config.defaultTimeout || 45000, 32000)
+      : (config.defaultTimeout || 45000);
+
+    try {
+      await page.goto(url, {
+        waitUntil: 'domcontentloaded',
+        timeout: navTimeout,
+        ...(profile.referrer && { referer: profile.referrer }),
+      });
+    } catch (navErr) {
+      // Allow the session to proceed when the HTML document committed and becomes interactive
+      // shortly after navTimeout; if the proxy stalled before DOM interactive, fail fast to retry.
+      const curUrl = page.url();
+      const targetOrigin = (() => { try { return new URL(url).origin; } catch (_) { return ''; } })();
+      const docCommitted = mainDocStatus !== null && mainDocStatus < 500 && curUrl.startsWith(targetOrigin);
+      if (!docCommitted) throw navErr;
+      await new Promise((r) => setTimeout(r, 2500));
+      const readyState = await page.evaluate(() => document.readyState).catch(() => 'loading');
+      if (proxyUrl && readyState === 'loading') throw navErr;
+    }
+
+    if (page.url().startsWith('chrome-error://')) {
+      throw new Error('Navigation reached chrome-error page');
+    }
+
     const loadMs = Date.now() - startMs;
+    const sessionStats = await simulateRealisticSession(page, { ...config, fallbackTargets }, profile);
 
-    // Brief pause after load (real users don't scroll instantly)
-    await new Promise(r => setTimeout(r, 2000 + Math.random() * 2000));
-
-    // ── Human engagement simulation ───────────────────────────────────────
-    // GA4 "engaged session" requires: duration > 10s OR 2+ pageviews.
-    // We satisfy both: real 30s+ dwell per page + multiple page navigations.
-    // No fake gtag() calls — real time spent = real engagement signals.
-    async function humanScroll(pg, durationMs) {
-      const end = Date.now() + durationMs;
-
-      while (Date.now() < end) {
-        const curY = await pg.evaluate(() => window.scrollY).catch(() => 0);
-        const docH = await pg.evaluate(() => document.body.scrollHeight).catch(() => 9999);
-        const viewH = await pg.evaluate(() => window.innerHeight).catch(() => 800);
-
-        // Scroll down slowly — small amounts like reading
-        const scrollAmt = 60 + Math.random() * 150;
-        await pg.evaluate(y => window.scrollBy({ top: y, behavior: 'smooth' }), scrollAmt).catch(() => { });
-
-        // Move mouse (triggers mousemove events GA4 listens to for engagement)
-        await pg.mouse.move(
-          300 + Math.random() * 700,
-          200 + Math.random() * 400,
-          { steps: 8 }
-        ).catch(() => { });
-
-        // Pause like a human reading that section (1.5 - 4 seconds)
-        await new Promise(r => setTimeout(r, 1500 + Math.random() * 2500));
-
-        // At page bottom → scroll back to 40% mark and continue reading
-        if (curY + viewH >= docH - 80) {
-          await pg.evaluate(() => window.scrollTo({ top: document.body.scrollHeight * 0.35, behavior: 'smooth' })).catch(() => { });
-          await new Promise(r => setTimeout(r, 3000 + Math.random() * 2000));
-        }
-      }
+    if (sessionStats.challengeBlocked) {
+      return { status: 'failure', url, error: 'Challenge/CAPTCHA gate detected', sessionId, attempt: 1, proxyUrl };
+    }
+    if (page.url().startsWith('chrome-error://')) {
+      throw new Error('Session encountered chrome-error page');
     }
 
-    const ga4Config = config.ga4Evasion || {};
-    const bounceRate = ga4Config.bounceRate !== undefined ? ga4Config.bounceRate : 0.3;
-    const perPageMs = ga4Config.stayTimePerPageMs || 40000;
-
-    // ── Page 1: Read landing page ─────────────────────────────────────────
-    await humanScroll(page, perPageMs);
-
-    // ── Bounce Rate Logic ─────────────────────────────────────────────────
-    if (Math.random() < bounceRate) {
-      await page.evaluate(() => {
-        try {
-          Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true });
-          Object.defineProperty(document, 'hidden', { get: () => true, configurable: true });
-          document.dispatchEvent(new Event('visibilitychange'));
-          window.dispatchEvent(new Event('pagehide'));
-        } catch (_) {}
-      }).catch(() => {});
-      
-      await new Promise(r => setTimeout(r, 1000));
-      await browser.close();
-      try { fs.rmSync(sessionDir, { recursive: true, force: true }); } catch (_) {}
-      
-      return { status: 'success', url, loadMs, totalMs: Date.now() - startMs, sessionId, ga4Hits, attempt: 1, proxyUrl, bounced: true };
-    }
-
-    // ── Page 2: Navigate to an internal page ─────────────────────────────
-    // GA4 counts this as a second page_view → definitely an engaged session
-    const links1 = await page.$$eval('a', els =>
-      [...new Set(
-        els.filter(a => a.href && a.href.startsWith(window.location.origin) && !a.href.includes('#') && a.href !== window.location.href)
-          .map(a => a.href)
-      )]
-    ).catch(() => []);
-
-    if (links1.length > 0) {
-      const page2url = links1[Math.floor(Math.random() * links1.length)];
-      await page.goto(page2url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => { });
-      // GA4 auto-fires page_view for the new URL
-      await new Promise(r => setTimeout(r, 1500 + Math.random() * 1500));
-      await humanScroll(page, perPageMs);
-
-      // ── Page 3: 60% chance — one more page ───────────────────────────
-      if (Math.random() < 0.6) {
-        const links2 = await page.$$eval('a', els =>
-          [...new Set(
-            els.filter(a => a.href && a.href.startsWith(window.location.origin) && !a.href.includes('#') && a.href !== window.location.href)
-              .map(a => a.href)
-          )]
-        ).catch(() => []);
-
-        if (links2.length > 0) {
-          const page3url = links2[Math.floor(Math.random() * links2.length)];
-          await page.goto(page3url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => { });
-          await new Promise(r => setTimeout(r, 1000 + Math.random() * 1000));
-          await humanScroll(page, Math.round(perPageMs * 0.5));
-        }
-      }
-    }
-
-    // ── Flush final GA4 hit by simulating tab close ───────────────────────
-    // This causes GA4 to send its final user_engagement beacon with the REAL
-    // elapsed time, which is what counts in the "engaged session" calculation.
     await page.evaluate(() => {
       try {
         Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true });
@@ -308,18 +342,56 @@ async function singleVisit(url, config, visitNum, cycleNum, proxyUrl) {
       } catch (_) { }
     }).catch(() => { });
 
-    await new Promise(r => setTimeout(r, 2500));
+    await new Promise(r => setTimeout(r, 1800));
 
-    await browser.close();
-    try { fs.rmSync(sessionDir, { recursive: true, force: true }); } catch (_) { }
+    let savedVisitInfo = null;
+    if (visitorStore) {
+      const pageState = await capturePageState(page);
+      savedVisitInfo = await visitorStore.recordVisit({
+        existingVisitor: returningVisitor,
+        url,
+        proxyUrl,
+        profile,
+        cookies: pageState.cookies,
+        localStorage: pageState.localStorage,
+      }).catch(() => null);
+    }
 
-    const totalMs = Date.now() - startMs;
-    return { status: 'success', url, loadMs, totalMs, sessionId, ga4Hits, attempt: 1, proxyUrl };
+    return {
+      status: 'success',
+      url,
+      loadMs,
+      totalMs: Date.now() - startMs,
+      sessionId,
+      ga4Hits,
+      attempt: 1,
+      proxyUrl,
+      bounced: sessionStats.bounced,
+      pagesVisited: sessionStats.pagesVisited,
+      persona: sessionStats.persona,
+      device: profile.isMobile ? 'mobile' : 'desktop',
+      source: profile.trafficSource,
+      country: profile.countryCode,
+      isReturning: Boolean(returningVisitor),
+      visitCount: savedVisitInfo?.visitCount || (returningVisitor ? (returningVisitor.visitCount || 1) + 1 : 1),
+      visitorId: savedVisitInfo?.visitorId || returningVisitor?.visitorId || null,
+      visitorSaved: Boolean(savedVisitInfo?.saved),
+    };
+  };
 
+  try {
+    return await Promise.race([
+      runSession(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Session watchdog timeout (${hardTimeoutMs}ms)`)), hardTimeoutMs);
+      }),
+    ]);
   } catch (err) {
-    if (browser) { try { await browser.close(); } catch (_) { } }
-    try { fs.rmSync(sessionDir, { recursive: true, force: true }); } catch (_) { }
-    return { status: 'failure', url, error: err.message.slice(0, 100), sessionId, attempt: 1, proxyUrl };
+    return { status: 'failure', url, error: formatErr(err), sessionId, attempt: 1, proxyUrl };
+  } finally {
+    clearTimeout(timer);
+    await closeBrowserSafely(browser);
+    try { fs.rmSync(sessionDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 150 }); } catch (_) { }
   }
 }
 
@@ -336,235 +408,505 @@ function progressBar(done, total, width = 30) {
 
 async function main() {
   const config = loadConfig();
-  const cycles = parseInt(opts.cycles);
-  const delayMs = parseInt(opts.delay);
+  const delayMs = parseInt(opts.delay, 10);
   const concurrency = config.concurrency;
+  const shard = Math.max(1, parseInt(opts.shard, 10) || 1);
+  const shards = Math.max(1, parseInt(opts.shards, 10) || 1);
 
-  const targets = config.targets.length > 0 ? config.targets : ['https://amankumarr.in'];
-  const totalVisitsPerCycle = targets.length;
-  const totalVisits = cycles * totalVisitsPerCycle;
+  const seedTargets = config.targets.length > 0 ? config.targets : ['https://snippetsx.com/'];
+  const requestedUsers = opts.users ? parseInt(opts.users, 10) : null;
+  const cyclesExplicit = program.getOptionValueSource('cycles') === 'cli';
+  const defaultUsers = !requestedUsers && !cyclesExplicit && config.defaultUsers
+    ? Number(config.defaultUsers)
+    : null;
+  const totalVisits = Math.max(
+    1,
+    requestedUsers || defaultUsers || (parseInt(opts.cycles, 10) * seedTargets.length)
+  );
+
+  const useDynamic = !opts.url && config.dynamicTargets?.enabled;
+  let visitUrls = [];
+  if (opts.url) {
+    visitUrls = Array.from({ length: totalVisits }, () => opts.url);
+  } else if (useDynamic) {
+    process.stdout.write(c('\n  Discovering & generating unique dynamic URLs... ', C.dim));
+    visitUrls = await buildUniqueDynamicTargets({
+      baseUrl: config.dynamicTargets.baseUrl || seedTargets[0],
+      totalVisits,
+      seedTargets,
+      includeSitemaps: config.dynamicTargets.includeSitemaps !== false,
+      shard,
+      shards,
+    });
+    console.log(c(`✅ ${new Set(visitUrls).size} unique URLs ready`, C.green));
+  } else {
+    const uniqueSeeds = [...new Set(seedTargets)];
+    const offset = uniqueSeeds.length > 0 ? ((shard - 1) * 3) % uniqueSeeds.length : 0;
+    const rotated = [...uniqueSeeds.slice(offset), ...uniqueSeeds.slice(0, offset)];
+    while (visitUrls.length < totalVisits) {
+      const round = [...rotated].sort(() => Math.random() - 0.5);
+      visitUrls.push(...round);
+    }
+    visitUrls = visitUrls.slice(0, totalVisits);
+  }
+
+  const progressEvery = Math.min(totalVisits, Math.max(concurrency * 2, 10));
+  const countryWeights = normalizeCountryWeights(config.targetCountry || ['US', 'GB', 'IN'], config.countryWeights);
+  const allowedCountries = Object.keys(countryWeights);
+  const weightStr = allowedCountries
+    .map((cc) => `${cc}:${Math.round(countryWeights[cc] * 100)}%`)
+    .join(' ');
+
+  const retCfg = config.returningUsers || {};
+  const returningEnabled = retCfg.enabled !== false && (retCfg.ratio ?? 0.35) > 0;
+  const returningRatio = Math.max(0, Math.min(1, retCfg.ratio ?? 0.35));
+  const minReturnGapMs = retCfg.minReturnGapMs ?? 1800000;
+  const allowEarlyReturnForTesting = retCfg.allowEarlyReturnForTesting !== false;
+  const maxVisitsPerVisitor = retCfg.maxVisitsPerVisitor || 8;
+  const seedThreshold = Math.min(
+    retCfg.intraRunSeedThreshold || 30,
+    Math.max(2, Math.floor(totalVisits * 0.35))
+  );
+  const proxyStrategy = retCfg.proxyStrategy || 'prefer_stored';
+
+  const sessionsDir = path.resolve(config.sessionsDir || './sessions');
+  const proxyStorePath = config.proxyPool?.storePath
+    ? path.resolve(config.proxyPool.storePath)
+    : path.join(sessionsDir, 'proxy-store.json');
+  const proxyStore = new ProxyStore(proxyStorePath, {
+    maxStored: config.proxyPool?.maxStored || 1000,
+  });
+  const visitorStore = new VisitorStore(sessionsDir, {
+    maxStoredVisitors: retCfg.maxStoredVisitors || 5000,
+  });
 
   // ── Header ────────────────────────────────────────────────────────────────
   console.log(c('╔' + '═'.repeat(W - 2) + '╗', C.blue));
   console.log(c('║  🚀  TRAFFIC FLOOD — YOUR SITE ONLY                                           ║', C.blue, C.bold));
   console.log(c('╚' + '═'.repeat(W - 2) + '╝', C.blue));
   console.log('');
-  console.log(c(`  Target URLs : `, C.dim) + targets.slice(0, 3).join(', ') + (targets.length > 3 ? ` +${targets.length - 3} more` : ''));
-  console.log(c(`  Cycles      : `, C.dim) + c(cycles, C.bold, C.cyan));
-  console.log(c(`  Concurrency : `, C.dim) + c(concurrency, C.bold, C.cyan) + c(' parallel browsers', C.dim));
+  console.log(c(`  Sample URLs : `, C.dim) + visitUrls.slice(0, 3).join(', ') + (visitUrls.length > 3 ? ` (+${visitUrls.length - 3} more)` : ''));
+  console.log(c(`  Unique URLs : `, C.dim) + c(new Set(visitUrls).size, C.bold, C.cyan) + (shards > 1 ? c(` (shard ${shard}/${shards})`, C.dim) : ''));
+  console.log(c(`  Geo weights : `, C.dim) + c(weightStr, C.bold, C.cyan));
+  console.log(c(`  Referrers   : `, C.dim) + c(config.ga4Evasion?.referrerMode || 'mixed', C.bold, C.cyan));
+  const minEngSec = Math.round((config.ga4Evasion?.minSessionDuration || 500000) / 1000);
+  const maxEngSec = Math.round((config.ga4Evasion?.maxSessionDuration || 540000) / 1000);
+  const bouncePct = Math.round((config.ga4Evasion?.bounceRate ?? 0.04) * 100);
+  console.log(c(`  Engagement  : `, C.dim) + c(`${minEngSec}s–${maxEngSec}s target (${bouncePct}% bounce)`, C.bold, C.cyan));
+  console.log(c(`  Returning   : `, C.dim) + c(returningEnabled ? `${Math.round(returningRatio * 100)}% (${proxyStrategy})` : 'off', C.bold, C.cyan));
+  console.log(c(`  Concurrency : `, C.dim) + c(concurrency, C.bold, C.cyan) + c(' parallel browsers (continuous queue)', C.dim));
   console.log(c(`  Total visits: `, C.dim) + c(totalVisits, C.bold, C.yellow));
-  console.log(c(`  Cycle delay : `, C.dim) + c(`${delayMs}ms`, C.dim));
+  const staggerMs = Number.isFinite(delayMs) ? `${config.staggerDelayMs || 800}ms (wave delay ${delayMs}ms)` : `${config.staggerDelayMs || 800}ms`;
+  console.log(c(`  Stagger     : `, C.dim) + c(staggerMs, C.dim));
   console.log('');
   console.log(c('  ⚠️  Only run this on your own site!', C.yellow));
   console.log(c('  ℹ️  Each browser visit = 1 unique session in analytics', C.dim));
   console.log(hr());
 
-  // Helper function to fetch freshest proxy pool from all major providers & JSON repos
-  async function fetchFreshProxies() {
-    try {
-      const axios = require('axios');
-      const targetInput = config.targetCountry || 'all';
+  // ── Load Persistent Proxy & Visitor Stores ────────────────────────────────
+  const targetHost = (() => {
+    try { return new URL(visitUrls[0]).hostname; } catch (_) { return 'snippetsx.com'; }
+  })();
+  const directGeo = await detectDirectGeo();
+  const proxyGeoMap = new Map();
+  await Promise.all([proxyStore.load(proxyGeoMap), visitorStore.load()]);
+  const initialStoredVisitors = visitorStore.size();
+  console.log(c(
+    `\n  Loaded persistent state: ${proxyStore.size()} stored proxies, ${initialStoredVisitors} saved visitors`,
+    C.cyan
+  ));
 
-      function getCountryCodes(input) {
-        if (Array.isArray(input)) return input.map(c => String(c).trim().toUpperCase()).filter(Boolean);
-        if (typeof input === 'string') return input.split(',').map(c => c.trim().toUpperCase()).filter(Boolean);
-        return ['ALL'];
-      }
+  const desiredPerCountry = {};
+  const minLivePerCountry = {};
+  for (const cc of allowedCountries) {
+    desiredPerCountry[cc] = Math.max(12, Math.round(countryWeights[cc] * 55));
+    const cfgMin = config.proxyPool?.minLivePerCountry?.[cc];
+    minLivePerCountry[cc] = Number(cfgMin) > 0
+      ? Number(cfgMin)
+      : Math.max(4, Math.round(desiredPerCountry[cc] * 0.45));
+  }
 
-      const countries = getCountryCodes(targetInput);
-      const isAll = countries.includes('ALL') || countries.includes('*');
-      const countrySet = new Set(countries);
-      const proxyPromises = [];
+  let workingByCountry = new Map();
+  const candidatesByCountry = new Map();
+  const testedCandidates = new Set();
 
-      if (isAll) {
-        proxyPromises.push(
-          axios.get('https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all', { timeout: 12000 }).catch(() => ({ data: '' })),
-          axios.get('https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks4&timeout=10000&country=all', { timeout: 12000 }).catch(() => ({ data: '' })),
-          axios.get('https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks5&timeout=10000&country=all', { timeout: 12000 }).catch(() => ({ data: '' })),
-          axios.get('https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt', { timeout: 15000 }).catch(() => ({ data: '' })),
-          axios.get('https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt', { timeout: 15000 }).catch(() => ({ data: '' })),
-          axios.get('https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc', { timeout: 15000 })
-            .then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-        );
-      } else {
-        for (const cc of countrySet) {
-          const lower = cc.toLowerCase();
-          proxyPromises.push(
-            // ProxyScrape HTTP, SOCKS4, SOCKS5
-            axios.get(`https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=10000&country=${lower}&ssl=all&anonymity=all`, { timeout: 12000 }).catch(() => ({ data: '' })),
-            axios.get(`https://api.proxyscrape.com/v3/free-proxy-list/get?request=displayproxies&protocol=http&country=${cc}&timeout=10000`, { timeout: 12000 }).catch(() => ({ data: '' })),
-            axios.get(`https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks4&timeout=10000&country=${lower}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-            axios.get(`https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks5&timeout=10000&country=${lower}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-
-            // Geonode Pages 1 through 5
-            axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-            axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=2&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-            axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=3&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-            axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=4&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-            axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=5&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-
-            // FreeProxy.World Scraper
-            axios.get(`https://www.freeproxy.world/?country=${cc}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }, timeout: 15000 })
-              .then(r => {
-                if (typeof r.data !== 'string') return { data: '' };
-                const matches = [];
-                const regex = /<td class="left">([0-9\.]+)<\/td>[\s\S]*?<a href="\/port\/([0-9]+)"/gi;
-                let m;
-                while ((m = regex.exec(r.data)) !== null) {
-                  matches.push(`${m[1]}:${m[2]}`);
-                }
-                return { data: matches.join('\n') };
-              }).catch(() => ({ data: '' })),
-
-            // Proxy-List.download
-            axios.get(`https://www.proxy-list.download/api/v1/get?type=http&country=${cc}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-            axios.get(`https://www.proxy-list.download/api/v1/get?type=https&country=${cc}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-            axios.get(`https://www.proxy-list.download/api/v1/get?type=socks4&country=${cc}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-            axios.get(`https://www.proxy-list.download/api/v1/get?type=socks5&country=${cc}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-          );
+  const mergeVerifiedPools = (verifiedMap) => {
+    for (const [cc, entries] of verifiedMap.entries()) {
+      const existing = workingByCountry.get(cc) || [];
+      const seen = new Set(existing.map((e) => e.url));
+      for (const entry of entries) {
+        if (!seen.has(entry.url)) {
+          existing.push(entry);
+          seen.add(entry.url);
         }
       }
+      existing.sort((a, b) => Number(b.gaTunnelOk) - Number(a.gaTunnelOk));
+      workingByCountry.set(cc, existing);
+    }
+    proxyStore.upsertVerified(verifiedMap, proxyGeoMap);
+  };
 
-      // Multi-country JSON feeds
-      proxyPromises.push(
-        axios.get('https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json', { timeout: 15000 })
-          .then(r => {
-            if (!Array.isArray(r.data)) return { data: '' };
-            const filtered = isAll ? r.data : r.data.filter(p => {
-              const code = (p.geolocation?.country?.code || p.countryCode || '').toUpperCase();
-              return countrySet.has(code);
-            });
-            return { data: filtered.map(p => `${p.ip}:${p.port}`).join('\n') };
-          }).catch(() => ({ data: '' })),
+  const formatPoolCounts = () => allowedCountries
+    .map((cc) => `${cc}:${(workingByCountry.get(cc) || []).length}`)
+    .join(' ');
+  const totalLive = () => [...workingByCountry.values()].reduce((s, arr) => s + arr.length, 0);
 
-        axios.get('https://raw.githubusercontent.com/fate0/proxylist/master/proxy.list', { timeout: 15000 })
-          .then(r => {
-            if (typeof r.data !== 'string') return { data: '' };
-            const lines = r.data.split('\n');
-            const list = [];
-            for (const line of lines) {
-              try {
-                const obj = JSON.parse(line);
-                if (isAll || (obj.country && countrySet.has(obj.country.toUpperCase()))) {
-                  list.push(`${obj.host}:${obj.port}`);
-                }
-              } catch (_) {}
-            }
-            return { data: list.join('\n') };
-          }).catch(() => ({ data: '' })),
-      );
+  // 1) Re-verify stored proxies first so healthy IPs persist across runs
+  const storedPoolUrls = proxyStore.getStoredPoolUrls(allowedCountries);
+  const storedTotal = [...storedPoolUrls.values()].reduce((s, arr) => s + arr.length, 0);
+  if (storedTotal > 0) {
+    process.stdout.write(c(`  Re-verifying ${storedTotal} stored proxies to ${targetHost}... `, C.dim));
+    const verifiedStored = await verifyCountryProxyPools(storedPoolUrls, targetHost, proxyGeoMap, {
+      desiredPerCountry,
+      samplePerCountry: 250,
+      batchSize: 60,
+      allowedCountries,
+      excludeUrls: testedCandidates,
+    });
+    const liveStoredSet = new Set();
+    for (const list of verifiedStored.values()) {
+      for (const entry of list) liveStoredSet.add(entry.url);
+    }
+    for (const urlChecked of testedCandidates) {
+      if (!liveStoredSet.has(urlChecked)) proxyStore.recordFailure(urlChecked);
+    }
+    mergeVerifiedPools(verifiedStored);
+    console.log(c(`${totalLive()} live from store (${formatPoolCounts()})`, totalLive() > 0 ? C.green : C.yellow));
+  }
 
-      const results = await Promise.all(proxyPromises);
-      const rawList = results.map(r => (typeof r.data === 'string' ? r.data : '')).join('\n');
-      return [...new Set(rawList.split('\n').map(p => p.trim()).filter(p => /^\d+\.\d+\.\d+\.\d+:\d+$/.test(p)).map(p => `http://${p}`))];
-    } catch (e) {
-      return [];
+  // 2) Fetch fresh public candidates for any country below minLivePerCountry (or --refresh-proxies)
+  const deficitCountries = opts.refreshProxies
+    ? [...allowedCountries]
+    : allowedCountries.filter((cc) => (workingByCountry.get(cc) || []).length < minLivePerCountry[cc]);
+
+  if (deficitCountries.length > 0 || totalLive() === 0) {
+    const fetchCountries = deficitCountries.length > 0 ? deficitCountries : allowedCountries;
+    process.stdout.write(c(`  Fetching fresh country proxies (${fetchCountries.join(', ')})... `, C.dim));
+    const freshCandidates = await fetchCountryProxyCandidates(fetchCountries);
+    for (const [cc, urls] of freshCandidates.entries()) {
+      candidatesByCountry.set(cc, urls);
+    }
+    const candidateSummary = fetchCountries
+      .map((cc) => `${cc}:${(candidatesByCountry.get(cc) || []).length}`)
+      .join(' ');
+    console.log(c(`✅ ${candidateSummary} (exit: ${directGeo.countryCode})`, C.green));
+
+    process.stdout.write(c(`  Verifying fresh TLS tunnels to ${targetHost} & GA4... `, C.dim));
+    const verifiedFresh = await verifyCountryProxyPools(freshCandidates, targetHost, proxyGeoMap, {
+      desiredPerCountry,
+      samplePerCountry: 600,
+      allowedCountries: fetchCountries,
+      excludeUrls: testedCandidates,
+    });
+    mergeVerifiedPools(verifiedFresh);
+    console.log(c(`${totalLive()} live total (${formatPoolCounts()})`, totalLive() > 0 ? C.green : C.yellow));
+  } else {
+    console.log(c(`  Using stored verified proxy pool (${totalLive()} live: ${formatPoolCounts()})`, C.green));
+  }
+
+  await proxyStore.flush().catch(() => { });
+
+  let refreshPromise = null;
+  const lastRefreshByCountry = new Map(allowedCountries.map((cc) => [cc, Date.now()]));
+  async function refreshPoolsIfLow(targetCC = null) {
+    const now = Date.now();
+    const candidatesToCheck = targetCC ? [targetCC] : allowedCountries;
+    const lowCountries = candidatesToCheck.filter((cc) => {
+      const liveCount = (workingByCountry.get(cc) || []).length;
+      const cooldown = liveCount === 0 ? 180000 : 60000;
+      return liveCount < 3 && (now - (lastRefreshByCountry.get(cc) || 0)) >= cooldown;
+    });
+    if (lowCountries.length === 0) return;
+    if (refreshPromise) return refreshPromise;
+
+    refreshPromise = (async () => {
+      try {
+        const ts = Date.now();
+        lowCountries.forEach((cc) => lastRefreshByCountry.set(cc, ts));
+        process.stdout.write(c(`  Refreshing proxy pools (${lowCountries.join(', ')})... `, C.dim));
+        const fresh = await fetchCountryProxyCandidates(lowCountries);
+        const lowMap = new Map();
+        for (const cc of lowCountries) {
+          const prev = candidatesByCountry.get(cc) || [];
+          const merged = [...new Set([...(fresh.get(cc) || []), ...prev])];
+          candidatesByCountry.set(cc, merged);
+          lowMap.set(cc, merged);
+        }
+        const verified = await verifyCountryProxyPools(lowMap, targetHost, proxyGeoMap, {
+          desiredPerCountry,
+          samplePerCountry: 450,
+          allowedCountries: lowCountries,
+          excludeUrls: testedCandidates,
+        });
+        mergeVerifiedPools(verified);
+        await proxyStore.flush().catch(() => { });
+        console.log(c(`${totalLive()} live (${formatPoolCounts()})`, totalLive() > 0 ? C.green : C.yellow));
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+    return refreshPromise;
+  }
+
+  function pruneDeadProxy(proxyUrl) {
+    for (const [cc, entries] of workingByCountry.entries()) {
+      workingByCountry.set(cc, entries.filter((e) => e.url !== proxyUrl));
+    }
+    for (const [cc, urls] of candidatesByCountry.entries()) {
+      candidatesByCountry.set(cc, urls.filter((u) => u !== proxyUrl));
     }
   }
 
-  // ── Fetch Initial Free Proxies ────────────────────────────────────────────
-  process.stdout.write(c('\n  Fetching free proxies for IP rotation... ', C.dim));
-  let freeProxies = await fetchFreshProxies();
-  console.log(c(`✅ Fetched ${freeProxies.length} Proxies (country: ${config.targetCountry || 'all'})`, C.green));
+  const activeProxyUrls = new Set();
+  const inFlightVisitorIds = new Set();
+
+  function pickProxyForVisit(desiredCountry, excludedUrls, returningVisitor = null) {
+    const countryList = workingByCountry.get(desiredCountry) || [];
+
+    if (returningVisitor && returningVisitor.preferredProxyUrl) {
+      const prefUrl = returningVisitor.preferredProxyUrl;
+      if (proxyStrategy === 'prefer_stored') {
+        const match = countryList.find(
+          (e) => e.url === prefUrl && !excludedUrls.has(e.url) && (!activeProxyUrls.has(e.url) || countryList.length <= 1)
+        );
+        if (match) return match;
+      }
+    }
+
+    const pickFromList = (list, avoidUrl = null) => {
+      let avail = (list || []).filter((e) => !excludedUrls.has(e.url));
+      if (!avail.length) return null;
+
+      if (avoidUrl) {
+        const others = avail.filter((e) => e.url !== avoidUrl);
+        if (others.length > 0) avail = others;
+      }
+
+      const idle = avail.filter((e) => !activeProxyUrls.has(e.url));
+      if (idle.length > 0) avail = idle;
+
+      const gaCapable = avail.filter((e) => e.gaTunnelOk);
+      const pool = gaCapable.length > 0 ? gaCapable : avail;
+      return pool[Math.floor(Math.random() * pool.length)];
+    };
+
+    const avoidSameProxy = returningVisitor && proxyStrategy === 'rotate_country'
+      ? returningVisitor.preferredProxyUrl
+      : null;
+
+    const primary = pickFromList(countryList, avoidSameProxy);
+    if (primary) return primary;
+
+    const nonEmpty = allowedCountries.filter((cc) =>
+      cc !== desiredCountry && (workingByCountry.get(cc) || []).some((e) => !excludedUrls.has(e.url))
+    );
+    if (nonEmpty.length === 0) return null;
+    const altCountry = pickWeightedCountry(countryWeights, nonEmpty);
+    return pickFromList(workingByCountry.get(altCountry), avoidSameProxy);
+  }
 
   // ── Analytics tip ─────────────────────────────────────────────────────────
   console.log(c('\n  📊 WHERE TO SEE THE SPIKE:', C.bold, C.yellow));
-  console.log(c('     Vercel:          vercel.com/dashboard → your project → Analytics tab', C.white));
+  console.log(c('     Vercel:           vercel.com/dashboard → your project → Analytics tab', C.white));
   console.log(c('     Google Analytics: analytics.google.com → Reports → Realtime', C.white));
   console.log(c('     Cloudflare:       dash.cloudflare.com → Analytics & Logs', C.white));
   console.log('');
 
-  // ── Run cycles ────────────────────────────────────────────────────────────
+  // ── Run continuous queue (zero wave-barrier idle gaps) ──────────────────
   let totalSuccess = 0;
   let totalFailed = 0;
+  let totalCompleted = 0;
   const allResults = [];
   const runStart = Date.now();
+  const fallbackTargets = seedTargets.filter((u) => !u.includes('/auth'));
 
-  for (let cycle = 1; cycle <= cycles; cycle++) {
-    // Periodically auto-refetch proxies every 5 cycles to keep the pool fresh
-    if (cycle > 1 && (cycle % 5 === 0 || freeProxies.length < 5)) {
-      process.stdout.write(c(`  Refreshing proxy pool... `, C.dim));
-      const fresh = await fetchFreshProxies();
-      if (fresh.length > 0) {
-        freeProxies = [...new Set([...freeProxies, ...fresh])];
-        console.log(c(`Done! (${freeProxies.length} available)`, C.green));
+  console.log(hr('─'));
+  const targetModeLabel = opts.url
+    ? 'custom target URL'
+    : (useDynamic ? 'unique dynamic URLs' : `${new Set(visitUrls).size} indexed target URLs`);
+  console.log(c(`  Launching ${totalVisits} browsers across ${concurrency} concurrent slots on ${targetModeLabel}...`, C.bold, C.cyan));
+
+  const queue = new PQueue({ concurrency });
+  const maxRuntimeMin = opts.maxRuntimeMinutes ? parseFloat(opts.maxRuntimeMinutes) : 0;
+  const deadlineMs = Number.isFinite(maxRuntimeMin) && maxRuntimeMin > 0
+    ? runStart + maxRuntimeMin * 60 * 1000
+    : null;
+  let stoppedForDeadline = false;
+  let deadlineTimer = null;
+
+  if (deadlineMs) {
+    deadlineTimer = setTimeout(() => {
+      stoppedForDeadline = true;
+      queue.clear();
+      console.log(c(`\n  ⏱️  Reached ${maxRuntimeMin}m runtime budget — draining active browsers cleanly...`, C.yellow));
+    }, Math.max(100, deadlineMs - Date.now()));
+    if (typeof deadlineTimer.unref === 'function') deadlineTimer.unref();
+  }
+
+  for (let i = 0; i < visitUrls.length; i++) {
+    const url = visitUrls[i];
+    const visitNum = i + 1;
+
+    queue.add(async () => {
+      if (stoppedForDeadline || (deadlineMs && Date.now() >= deadlineMs)) {
+        stoppedForDeadline = true;
+        queue.clear();
+        return;
       }
-    }
+      let returningVisitor = null;
+      let chosenUrl = url;
 
-    const cycleStart = Date.now();
-    console.log(hr('─'));
-    console.log(c(`  Cycle ${cycle}/${cycles} — launching ${totalVisitsPerCycle} browsers...`, C.bold, C.cyan));
+      try {
+        if (config.staggeredStart !== false) {
+          await new Promise((r) => setTimeout(r, Math.random() * (config.staggerDelayMs || 800)));
+        }
 
-    const queue = new PQueue({ concurrency });
-    const cycleResults = [];
-
-    for (let i = 0; i < targets.length; i++) {
-      const url = targets[i];
-      const visitNum = i + 1;
-
-      queue.add(async () => {
-        let result;
-        let attempts = 0;
-        const maxAttempts = 8;
-
-        while (attempts < maxAttempts) {
-          attempts++;
-          const isLastAttempt = attempts === maxAttempts;
-          const useProxy = !isLastAttempt && freeProxies.length > 0;
-          const proxyUrl = useProxy ? freeProxies[Math.floor(Math.random() * freeProxies.length)] : null;
-
-          result = await singleVisit(url, config, visitNum, cycle, proxyUrl);
-
-          if (result.status === 'success') {
-            break;
-          } else if (proxyUrl) {
-            // Prune dead proxy from active memory so we don't pick it again
-            freeProxies = freeProxies.filter(p => p !== proxyUrl);
+        const poolReady = initialStoredVisitors > 0 || visitorStore.size() >= seedThreshold;
+        if (returningEnabled && poolReady && Math.random() < returningRatio) {
+          const picked = await visitorStore.pickReturningVisitor({
+            allowedCountries,
+            inFlightIds: inFlightVisitorIds,
+            minReturnGapMs,
+            allowEarlyReturnForTesting,
+            maxVisitsPerVisitor,
+          });
+          if (picked) {
+            returningVisitor = picked.visitor;
+            inFlightVisitorIds.add(returningVisitor.visitorId);
+            chosenUrl = pickDistinctUrlForVisitor(url, returningVisitor, visitUrls, fallbackTargets);
           }
         }
 
-        cycleResults.push(result);
+        const desiredCountry = returningVisitor?.countryCode || pickWeightedCountry(countryWeights);
+        const triedProxies = new Set();
+        let result;
+        let attempts = 0;
+        const maxAttempts = 4;
+
+        try {
+          while (attempts < maxAttempts) {
+            attempts++;
+            const isLastAttempt = attempts === maxAttempts;
+
+            if (!isLastAttempt && (workingByCountry.get(desiredCountry) || []).length === 0) {
+              await refreshPoolsIfLow(desiredCountry);
+            }
+
+            const proxyEntry = !isLastAttempt ? pickProxyForVisit(desiredCountry, triedProxies, returningVisitor) : null;
+            if (proxyEntry) {
+              triedProxies.add(proxyEntry.url);
+              activeProxyUrls.add(proxyEntry.url);
+            }
+
+            let geo = directGeo;
+            if (proxyEntry) {
+              try {
+                const host = new URL(proxyEntry.url).hostname;
+                geo = proxyGeoMap.get(host) || { countryCode: proxyEntry.country };
+              } catch (_) {
+                geo = { countryCode: proxyEntry.country };
+              }
+            }
+
+            try {
+              result = await singleVisit(
+                chosenUrl,
+                config,
+                visitNum,
+                Math.ceil(visitNum / progressEvery),
+                proxyEntry,
+                geo,
+                fallbackTargets,
+                { returningVisitor, visitorStore }
+              );
+            } finally {
+              if (proxyEntry) activeProxyUrls.delete(proxyEntry.url);
+            }
+            result.attempt = attempts;
+
+            if (result.status === 'success') {
+              if (proxyEntry) {
+                const gaHit = result.ga4Hits > 0 || result.visitorSaved;
+                proxyStore.recordSuccess(proxyEntry.url, geo, { gaHit });
+                if (gaHit) proxyEntry.gaTunnelOk = true;
+              }
+              break;
+            } else if (proxyEntry) {
+              pruneDeadProxy(proxyEntry.url);
+              proxyStore.recordFailure(proxyEntry.url);
+            }
+          }
+        } finally {
+          if (returningVisitor) inFlightVisitorIds.delete(returningVisitor.visitorId);
+        }
+
+        allResults.push(result);
+        totalCompleted++;
+
+        if (totalCompleted % 5 === 0) {
+          proxyStore.flush().catch(() => { });
+        }
 
         if (result.status === 'success') {
+          totalSuccess++;
           const hits = result.ga4Hits > 0 ? c(` GA4:${result.ga4Hits}✓`, C.cyan) : c(` GA4:?`, C.yellow);
+          const durSec = `${Math.round((result.totalMs || 0) / 1000)}s`;
+          const userTag = result.isReturning ? `ret#${result.visitCount || 2}` : 'new';
+          const meta = c(` [${result.persona || 'reader'} ${result.pagesVisited || 1}p ${result.device || 'desktop'} ${result.source || 'direct'} ${userTag} ${result.country || ''} ${durSec}]`, C.dim);
           const px = result.proxyUrl ? c(` [proxy]`, C.dim) : '';
           const retryStr = attempts > 1 ? c(` (try ${attempts})`, C.dim) : '';
-          process.stdout.write(c(`    [${visitNum}] ${url.replace(/^https?:\/\//, '').slice(0, 40)}... ✓`, C.green) + hits + px + retryStr + '\n');
+          process.stdout.write(c(`    [${visitNum}] ${chosenUrl.replace(/^https?:\/\//, '').slice(0, 38)} ✓`, C.green) + hits + meta + px + retryStr + '\n');
         } else {
-          process.stdout.write(c(`    [${visitNum}] ${url.replace(/^https?:\/\//, '').slice(0, 40)}... ✗ ${result.error}\n`, C.red));
+          totalFailed++;
+          process.stdout.write(c(`    [${visitNum}] ${chosenUrl.replace(/^https?:\/\//, '').slice(0, 38)} ✗ ${result.error}\n`, C.red));
         }
-      });
-    }
 
-    await queue.onIdle();
-
-    const cycleSuccess = cycleResults.filter((r) => r.status === 'success').length;
-    const cycleFailed = cycleResults.filter((r) => r.status === 'failure').length;
-    totalSuccess += cycleSuccess;
-    totalFailed += cycleFailed;
-    allResults.push(...cycleResults);
-
-    const cycleMs = Date.now() - cycleStart;
-    console.log(
-      c(`\n  Cycle ${cycle} done:`, C.bold) +
-      c(` ${cycleSuccess} ✓`, C.green) +
-      c(` ${cycleFailed} ✗`, cycleFailed > 0 ? C.red : C.dim) +
-      c(` in ${(cycleMs / 1000).toFixed(1)}s`, C.dim)
-    );
-    console.log('  Total so far: ' + progressBar(totalSuccess, totalVisits));
-
-    if (cycle < cycles) {
-      process.stdout.write(c(`\n  Waiting ${delayMs}ms before next cycle...`, C.dim));
-      await new Promise((r) => setTimeout(r, delayMs));
-      process.stdout.write('\n');
-    }
+        if (totalCompleted % progressEvery === 0 || totalCompleted === totalVisits) {
+          console.log('  Progress: ' + progressBar(totalCompleted, totalVisits) + c(` (${totalSuccess}✓ ${totalFailed}✗)`, C.dim));
+        }
+      } catch (err) {
+        if (returningVisitor) inFlightVisitorIds.delete(returningVisitor.visitorId);
+        totalCompleted++;
+        totalFailed++;
+        const errMsg = formatErr(err);
+        allResults.push({ status: 'failure', url: chosenUrl, error: errMsg, attempt: 1 });
+        process.stdout.write(c(`    [${visitNum}] ${chosenUrl.replace(/^https?:\/\//, '').slice(0, 38)} ✗ ${errMsg}\n`, C.red));
+      }
+    });
   }
+
+  await queue.onIdle();
+  if (deadlineTimer) clearTimeout(deadlineTimer);
+  await proxyStore.flush(true).catch(() => { });
 
   // ── Final Summary ─────────────────────────────────────────────────────────
   const totalMs = Date.now() - runStart;
-  const avgLoadMs = allResults
-    .filter((r) => r.loadMs)
-    .reduce((sum, r, _, arr) => sum + r.loadMs / arr.length, 0);
+  const loadResults = allResults.filter((r) => r.loadMs);
+  const avgLoadMs = loadResults.length > 0
+    ? loadResults.reduce((sum, r) => sum + r.loadMs, 0) / loadResults.length
+    : 0;
+  const okResults = allResults.filter((r) => r.status === 'success');
+  const countryStats = okResults.reduce((acc, r) => {
+    const cc = r.country || 'unknown';
+    acc[cc] = (acc[cc] || 0) + 1;
+    return acc;
+  }, {});
+  const sourceStats = okResults.reduce((acc, r) => {
+    const src = r.source || 'direct';
+    acc[src] = (acc[src] || 0) + 1;
+    return acc;
+  }, {});
+  const userTypeStats = okResults.reduce((acc, r) => {
+    const key = r.isReturning ? 'returning' : 'new';
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, { new: 0, returning: 0 });
+  const uniqueUrls = new Set(okResults.map((r) => r.url)).size;
+  const bouncedCount = okResults.filter((r) => r.bounced).length;
+  const bounceRateActual = okResults.length > 0 ? Number(((bouncedCount / okResults.length) * 100).toFixed(1)) : 0;
+  const avgSessionSec = okResults.length > 0
+    ? Math.round(okResults.reduce((sum, r) => sum + (r.totalMs || 0), 0) / okResults.length / 1000)
+    : 0;
 
   console.log('\n' + hr('═'));
   console.log(c('  ✅ FLOOD COMPLETE', C.bold, C.green));
@@ -572,23 +914,53 @@ async function main() {
   console.log(c(`  Total visits sent  : `, C.dim) + c(totalVisits, C.bold, C.white));
   console.log(c(`  Successful         : `, C.dim) + c(totalSuccess, C.bold, C.green));
   console.log(c(`  Failed             : `, C.dim) + c(totalFailed, C.bold, totalFailed > 0 ? C.red : C.dim));
+  console.log(c(`  User types         : `, C.dim) + c(JSON.stringify(userTypeStats), C.cyan));
+  console.log(c(`  Bounce rate        : `, C.dim) + c(`${bounceRateActual}% (${bouncedCount}/${okResults.length})`, C.cyan));
+  console.log(c(`  Avg session time   : `, C.dim) + c(`${avgSessionSec}s (~${(avgSessionSec / 60).toFixed(1)} min)`, C.cyan));
+  console.log(c(`  Unique URLs hit    : `, C.dim) + c(uniqueUrls, C.bold, C.cyan));
+  console.log(c(`  Countries          : `, C.dim) + c(JSON.stringify(countryStats), C.cyan));
+  console.log(c(`  Sources            : `, C.dim) + c(JSON.stringify(sourceStats), C.cyan));
+  console.log(c(`  Proxy store        : `, C.dim) + c(`${proxyStore.size()} saved (${JSON.stringify(proxyStore.getSummaryCounts(allowedCountries))})`, C.cyan));
+  console.log(c(`  Visitor store      : `, C.dim) + c(`${visitorStore.size()} saved (${JSON.stringify(visitorStore.getCountryCounts())})`, C.cyan));
   console.log(c(`  Avg page load      : `, C.dim) + c(`${Math.round(avgLoadMs)}ms`, C.cyan));
   console.log(c(`  Total time         : `, C.dim) + c(`${(totalMs / 1000).toFixed(1)}s`, C.cyan));
-  console.log(c(`  Success rate       : `, C.dim) + c(`${((totalSuccess / totalVisits) * 100).toFixed(1)}%`, C.bold, C.green));
+  const successRatePct = totalVisits > 0 ? ((totalSuccess / totalVisits) * 100).toFixed(1) : '0.0';
+  console.log(c(`  Success rate       : `, C.dim) + c(`${successRatePct}%`, C.bold, C.green));
   console.log('');
   console.log(c('  📊 Check your analytics now — you should see a spike!', C.yellow, C.bold));
-  console.log(c('     Vercel:  vercel.com → your project → Analytics', C.dim));
-  console.log(c('     GA:      analytics.google.com → Realtime', C.dim));
+  console.log(c('     Vercel:           vercel.com → your project → Analytics', C.dim));
+  console.log(c('     Google Analytics: analytics.google.com → Reports → Realtime', C.dim));
   console.log(hr('═') + '\n');
 
-  // Save results
   const outPath = path.join('./metrics', `flood_${Date.now()}.json`);
   fs.mkdirSync('./metrics', { recursive: true });
-  fs.writeFileSync(outPath, JSON.stringify({ summary: { totalVisits, totalSuccess, totalFailed, avgLoadMs, totalMs }, results: allResults }, null, 2));
+  fs.writeFileSync(
+    outPath,
+    JSON.stringify(
+      {
+        summary: {
+          totalVisits,
+          totalSuccess,
+          totalFailed,
+          uniqueUrls,
+          bounceRateActual,
+          avgSessionSec,
+          countryStats,
+          sourceStats,
+          userTypeStats,
+          avgLoadMs,
+          totalMs,
+        },
+        results: allResults,
+      },
+      null,
+      2
+    )
+  );
   console.log(c(`  Results saved to: ${outPath}`, C.dim) + '\n');
 }
 
 main().catch((err) => {
-  console.error('\x1b[31m✗ Fatal:\x1b[0m', err.message);
+  console.error('\x1b[31m✗ Fatal:\x1b[0m', formatErr(err));
   process.exit(1);
 });

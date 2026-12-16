@@ -1,15 +1,25 @@
+/* eslint-env node */
 'use strict';
 
 /**
- * proxy.js — Fetch and display all available free proxies
+ * proxy.js — Fetch, verify, and store live proxies
  *
  * Usage:
- *   node proxy.js           # fetch and list all proxies
- *   node proxy.js --test    # fetch, test each one, show which are alive
- *   node proxy.js --count   # just show the count
+ *   node proxy.js                # fetch and list all candidate proxies
+ *   node proxy.js --test         # test proxies against snippetsx.com + GA4 and save to proxy store
+ *   node proxy.js --stored       # show proxies currently persisted in proxy-store.json
+ *   node proxy.js --stored --test# re-verify stored proxies and prune dead ones
+ *   node proxy.js --count        # show candidate and stored counts
  */
 
-const axios = require('axios');
+const path = require('path');
+const {
+  getCountryCodes,
+  fetchCountryProxyCandidates,
+  checkProxyTunnel,
+  resolveProxyGeos,
+} = require('./core/proxy-pool');
+const { ProxyStore } = require('./core/proxy-store');
 
 // ─── Terminal Colors ──────────────────────────────────────────────────────────
 const C = {
@@ -24,168 +34,101 @@ const hr = (ch = '─') => C.dim + ch.repeat(W) + C.reset;
 const args = process.argv.slice(2);
 const TEST_MODE = args.includes('--test');
 const COUNT_ONLY = args.includes('--count');
-const TEST_URL = 'https://www.google.com';
-const TEST_TIMEOUT = 6000; // 6 seconds
+const STORED_MODE = args.includes('--stored');
+const TEST_HOST = 'snippetsx.com';
+const TEST_TIMEOUT = 3500;
 
 let targetCountry = 'all';
+let storePath = './sessions/proxy-store.json';
+let maxStored = 1000;
 try {
   const cfg = require('./config.json');
   if (cfg.targetCountry) targetCountry = cfg.targetCountry;
-} catch (e) {}
-
-// Helper to normalize countries input to an array of uppercase country codes
-function getCountryCodes(input) {
-  if (Array.isArray(input)) {
-    return input.map(c => String(c).trim().toUpperCase()).filter(Boolean);
-  }
-  if (typeof input === 'string') {
-    return input.split(',').map(c => c.trim().toUpperCase()).filter(Boolean);
-  }
-  return ['ALL'];
-}
+  const sessionsDir = cfg.sessionsDir || './sessions';
+  storePath = cfg.proxyPool?.storePath || path.join(sessionsDir, 'proxy-store.json');
+  if (cfg.proxyPool?.maxStored) maxStored = cfg.proxyPool.maxStored;
+} catch (_) {}
 
 // ─── Proxy Sources ────────────────────────────────────────────────────────────
 async function fetchProxies() {
-  const axios = require('axios');
   const countries = getCountryCodes(targetCountry);
-  const isAll = countries.includes('ALL') || countries.includes('*');
-  const countrySet = new Set(countries);
-
-  const promises = [];
-
-  if (isAll) {
-    promises.push(
-      axios.get('https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all', { timeout: 12000 }).catch(() => ({ data: '' })),
-      axios.get('https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks4&timeout=10000&country=all', { timeout: 12000 }).catch(() => ({ data: '' })),
-      axios.get('https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks5&timeout=10000&country=all', { timeout: 12000 }).catch(() => ({ data: '' })),
-      axios.get('https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt', { timeout: 15000 }).catch(() => ({ data: '' })),
-      axios.get('https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt', { timeout: 15000 }).catch(() => ({ data: '' })),
-      axios.get('https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc', { timeout: 15000 })
-        .then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-    );
-  } else {
-    // For each specific target country in array/list
-    for (const cc of countrySet) {
-      const lower = cc.toLowerCase();
-      promises.push(
-        // ProxyScrape HTTP, SOCKS4, SOCKS5
-        axios.get(`https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=10000&country=${lower}&ssl=all&anonymity=all`, { timeout: 12000 }).catch(() => ({ data: '' })),
-        axios.get(`https://api.proxyscrape.com/v3/free-proxy-list/get?request=displayproxies&protocol=http&country=${cc}&timeout=10000`, { timeout: 12000 }).catch(() => ({ data: '' })),
-        axios.get(`https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks4&timeout=10000&country=${lower}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-        axios.get(`https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks5&timeout=10000&country=${lower}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-
-        // Geonode Pages 1 through 5
-        axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-        axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=2&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-        axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=3&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-        axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=4&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-        axios.get(`https://proxylist.geonode.com/api/proxy-list?limit=500&page=5&sort_by=lastChecked&sort_type=desc&country=${cc}`, { timeout: 15000 }).then(r => ({ data: (r.data?.data || []).map(p => `${p.ip}:${p.port}`).join('\n') })).catch(() => ({ data: '' })),
-
-        // FreeProxy.World Scraper
-        axios.get(`https://www.freeproxy.world/?country=${cc}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }, timeout: 15000 })
-          .then(r => {
-            if (typeof r.data !== 'string') return { data: '' };
-            const matches = [];
-            const regex = /<td class="left">([0-9\.]+)<\/td>[\s\S]*?<a href="\/port\/([0-9]+)"/gi;
-            let m;
-            while ((m = regex.exec(r.data)) !== null) {
-              matches.push(`${m[1]}:${m[2]}`);
-            }
-            return { data: matches.join('\n') };
-          }).catch(() => ({ data: '' })),
-
-        // Proxy-List.download
-        axios.get(`https://www.proxy-list.download/api/v1/get?type=http&country=${cc}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-        axios.get(`https://www.proxy-list.download/api/v1/get?type=https&country=${cc}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-        axios.get(`https://www.proxy-list.download/api/v1/get?type=socks4&country=${cc}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-        axios.get(`https://www.proxy-list.download/api/v1/get?type=socks5&country=${cc}`, { timeout: 12000 }).catch(() => ({ data: '' })),
-      );
-    }
+  const byCountry = await fetchCountryProxyCandidates(countries);
+  const results = [];
+  for (const [cc, list] of byCountry.entries()) {
+    results.push({ name: `Country ${cc}`, country: cc, proxies: list, error: null });
   }
-
-  // ── Global Multi-Country Dataset Parsing (Proxifly + Fate0) ────────────────────
-  promises.push(
-    axios.get('https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json', { timeout: 15000 })
-      .then(r => {
-        if (!Array.isArray(r.data)) return { data: '' };
-        const filtered = isAll ? r.data : r.data.filter(p => {
-          const code = (p.geolocation?.country?.code || p.countryCode || '').toUpperCase();
-          return countrySet.has(code);
-        });
-        return { data: filtered.map(p => `${p.ip}:${p.port}`).join('\n') };
-      }).catch(() => ({ data: '' })),
-
-    axios.get('https://raw.githubusercontent.com/fate0/proxylist/master/proxy.list', { timeout: 15000 })
-      .then(r => {
-        if (typeof r.data !== 'string') return { data: '' };
-        const lines = r.data.split('\n');
-        const list = [];
-        for (const line of lines) {
-          try {
-            const obj = JSON.parse(line);
-            if (isAll || (obj.country && countrySet.has(obj.country.toUpperCase()))) {
-              list.push(`${obj.host}:${obj.port}`);
-            }
-          } catch (_) {}
-        }
-        return { data: list.join('\n') };
-      }).catch(() => ({ data: '' })),
-  );
-
-  const results = await Promise.all(promises);
-  const rawList = results.map(r => (typeof r.data === 'string' ? r.data : '')).join('\n');
-  const allProxies = [...new Set(rawList.split('\n').map(p => p.trim()).filter(p => /^\d+\.\d+\.\d+\.\d+:\d+$/.test(p)))];
-
-  const label = isAll ? 'ALL' : countries.join(', ');
-  return [{ name: `Aggregated Sources (${label})`, proxies: allProxies, error: null }];
+  return results;
 }
 
 // ─── Test a single proxy ──────────────────────────────────────────────────────
 async function testProxy(proxy) {
-  const proxyUrl = proxy.startsWith('http') ? proxy : `http://${proxy}`;
-  try {
-    const { HttpsProxyAgent } = require('https-proxy-agent');
-    const agent = new HttpsProxyAgent(proxyUrl);
-    const start = Date.now();
-    await axios.get(TEST_URL, {
-      httpsAgent: agent,
-      httpAgent: agent,
-      timeout: TEST_TIMEOUT,
-      validateStatus: () => true,
-    });
-    return { alive: true, latency: Date.now() - start };
-  } catch {
-    return { alive: false, latency: null };
-  }
+  const proxyUrl = proxy.includes('://') ? proxy : `http://${proxy}`;
+  const start = Date.now();
+  const alive = await checkProxyTunnel(proxyUrl, TEST_HOST, TEST_TIMEOUT, '/robots.txt');
+  const latency = alive ? Date.now() - start : null;
+  const gaTunnelOk = alive ? await checkProxyTunnel(proxyUrl, 'www.google-analytics.com', 3000, null) : false;
+  return { proxyUrl, alive, latency, gaTunnelOk };
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
+  const countries = getCountryCodes(targetCountry);
+  const allowedCountries = countries.includes('ALL') ? null : countries;
+  const proxyStore = new ProxyStore(storePath, { maxStored });
+  const geoMap = new Map();
+  await proxyStore.load(geoMap);
+
   console.log('\n' + hr('═'));
-  console.log(c('  🌐  PROXY LIST VIEWER', C.bold, C.cyan));
+  console.log(c('  🌐  PROXY STORE & LIST VIEWER', C.bold, C.cyan));
   console.log(hr('═'));
+  console.log(c(`  Stored proxies : `, C.dim) + c(`${proxyStore.size()} (${JSON.stringify(proxyStore.getSummaryCounts(allowedCountries))})`, C.cyan));
 
-  process.stdout.write(c('\n  Fetching proxies from all sources...', C.dim));
-  const sourceResults = await fetchProxies();
-  console.log(c(' Done!\n', C.green));
-
-  // Collect all proxies, deduplicate
-  let allProxies = [];
-  for (const { name, proxies, error } of sourceResults) {
-    if (error) {
-      console.log(c(`  ✗ ${name}: ${error}`, C.red));
-    } else {
-      console.log(c(`  ✔ ${name}`, C.green) + c(` → ${proxies.length} proxies`, C.dim));
-      allProxies.push(...proxies);
-    }
+  if (STORED_MODE && !TEST_MODE) {
+    const entries = proxyStore.listEntries(allowedCountries);
+    console.log('');
+    console.log(c('  #'.padEnd(6) + 'CC'.padEnd(5) + 'PROXY'.padEnd(32) + 'GA4'.padEnd(6) + 'OK/FAIL'.padEnd(10), C.bold, C.white));
+    console.log(hr('─'));
+    entries.forEach((e, i) => {
+      const num = String(i + 1).padEnd(6);
+      const cc = String(e.country).padEnd(5);
+      const urlStr = e.url.padEnd(32);
+      const ga = (e.gaTunnelOk ? 'yes' : 'no').padEnd(6);
+      const ratio = `${e.successCount || 0}/${e.failCount || 0}`.padEnd(10);
+      console.log(c(num, C.dim) + c(cc, C.yellow) + c(urlStr, i % 2 === 0 ? C.cyan : C.white) + c(ga, e.gaTunnelOk ? C.green : C.dim) + c(ratio, C.dim));
+    });
+    console.log(hr('─'));
+    console.log(c(`\n  Tip: Re-test stored proxies & prune dead entries with:`, C.dim));
+    console.log(c('       node proxy.js --stored --test\n', C.cyan));
+    return;
   }
 
-  // Deduplicate
-  allProxies = [...new Set(allProxies)];
+  let allEntries = [];
+  if (STORED_MODE) {
+    const storedEntries = proxyStore.listEntries(allowedCountries);
+    allEntries = storedEntries.map((e) => ({ proxyUrl: e.url, country: e.country }));
+    console.log(c(`\n  Testing ${allEntries.length} stored proxies from ${proxyStore.storePath}...`, C.dim));
+  } else {
+    process.stdout.write(c('\n  Fetching proxies from all sources...', C.dim));
+    const sourceResults = await fetchProxies();
+    console.log(c(' Done!\n', C.green));
+
+    const urlToCountry = new Map();
+    for (const { name, country, proxies, error } of sourceResults) {
+      if (error) {
+        console.log(c(`  ✗ ${name}: ${error}`, C.red));
+      } else {
+        console.log(c(`  ✔ ${name}`, C.green) + c(` → ${proxies.length} proxies`, C.dim));
+        for (const p of proxies) {
+          if (!urlToCountry.has(p)) urlToCountry.set(p, country);
+        }
+      }
+    }
+    allEntries = [...urlToCountry.entries()].map(([proxyUrl, country]) => ({ proxyUrl, country }));
+  }
 
   console.log('');
   console.log(hr());
-  console.log(c(`  Total unique proxies: `, C.dim) + c(allProxies.length, C.bold, C.white));
+  console.log(c(`  Total unique proxies: `, C.dim) + c(allEntries.length, C.bold, C.white));
   console.log(hr());
 
   if (COUNT_ONLY) {
@@ -194,54 +137,77 @@ async function main() {
   }
 
   if (TEST_MODE) {
-    // Test each proxy concurrently (batches of 20)
-    console.log(c(`\n  Testing each proxy against ${TEST_URL} (timeout ${TEST_TIMEOUT}ms)...`, C.yellow));
-    console.log(c('  This may take a while for large lists.\n', C.dim));
+    console.log(c(`\n  Testing each proxy TLS tunnel to ${TEST_HOST}:443 + GA4 (timeout ${TEST_TIMEOUT}ms)...`, C.yellow));
+    console.log(c('  Alive proxies are saved automatically into proxy-store.json.\n', C.dim));
 
-    const BATCH = 20;
+    const BATCH = 40;
     let alive = 0;
     let dead = 0;
+    const aliveEntries = [];
 
-    for (let i = 0; i < allProxies.length; i += BATCH) {
-      const batch = allProxies.slice(i, i + BATCH);
-      const results = await Promise.all(batch.map(p => testProxy(p)));
+    for (let i = 0; i < allEntries.length; i += BATCH) {
+      const batch = allEntries.slice(i, i + BATCH);
+      const results = await Promise.all(batch.map((item) => testProxy(item.proxyUrl)));
 
       results.forEach((r, idx) => {
-        const proxy = batch[idx];
+        const taggedCountry = batch[idx].country;
         if (r.alive) {
           alive++;
-          console.log(c(`  ✅ ${proxy.padEnd(25)}`, C.green) + c(` ${r.latency}ms`, C.cyan));
+          aliveEntries.push({ url: r.proxyUrl, country: taggedCountry, gaTunnelOk: r.gaTunnelOk });
+          const gaLabel = r.gaTunnelOk ? c(' [GA4]', C.cyan) : '';
+          console.log(c(`  ✅ ${r.proxyUrl.padEnd(32)}`, C.green) + c(` ${r.latency}ms`, C.cyan) + gaLabel);
         } else {
           dead++;
+          if (STORED_MODE) proxyStore.recordFailure(r.proxyUrl);
           process.stdout.write(c('.', C.dim));
         }
       });
 
-      // Progress
-      process.stdout.write(`\r  Tested ${i + batch.length}/${allProxies.length} — ${c(alive + ' alive', C.green)} / ${c(dead + ' dead', C.red)}  `);
+      process.stdout.write(`\r  Tested ${i + batch.length}/${allEntries.length} — ${c(alive + ' alive', C.green)} / ${c(dead + ' dead', C.red)}  `);
     }
+
+    if (aliveEntries.length > 0) {
+      await resolveProxyGeos(aliveEntries.map((e) => e.url), geoMap);
+      const byCountry = new Map();
+      for (const entry of aliveEntries) {
+        let country = entry.country;
+        try {
+          const host = new URL(entry.url).hostname;
+          if (geoMap.get(host)?.countryCode) country = geoMap.get(host).countryCode;
+        } catch (_) {}
+        if (!byCountry.has(country)) byCountry.set(country, []);
+        byCountry.get(country).push({ ...entry, country });
+      }
+      proxyStore.upsertVerified(byCountry, geoMap);
+    }
+    await proxyStore.flush(true);
 
     console.log('\n');
     console.log(hr());
     console.log(c('  TEST RESULTS:', C.bold));
     console.log(c('  Alive proxies : ', C.dim) + c(alive, C.bold, C.green));
     console.log(c('  Dead proxies  : ', C.dim) + c(dead, C.bold, C.red));
+    console.log(c('  Stored pool   : ', C.dim) + c(`${proxyStore.size()} saved -> ${proxyStore.storePath}`, C.cyan));
     console.log(hr());
-
   } else {
-    // Just list all proxies in a clean table
+    const allProxies = allEntries.map((e) => e.proxyUrl);
     console.log('');
     console.log(c('  #'.padEnd(6) + 'PROXY'.padEnd(25) + 'PORT'.padEnd(8) + 'PROTOCOL', C.bold, C.white));
     console.log(hr('─'));
 
     allProxies.forEach((proxy, i) => {
-      const [host, port] = proxy.split(':');
+      let proto = 'HTTP';
+      let hostPort = proxy;
+      try {
+        const u = new URL(proxy);
+        proto = u.protocol.replace(':', '').toUpperCase();
+        hostPort = `${u.hostname}:${u.port}`;
+      } catch (_) {}
+      const [host, port] = hostPort.split(':');
       const num = String(i + 1).padEnd(6);
       const hostStr = (host || proxy).padEnd(25);
       const portStr = (port || '?').padEnd(8);
-      const proto = 'HTTP';
 
-      // Alternate row colors for readability
       if (i % 2 === 0) {
         console.log(c(num, C.dim) + c(hostStr, C.cyan) + c(portStr, C.yellow) + c(proto, C.dim));
       } else {
@@ -251,12 +217,12 @@ async function main() {
 
     console.log(hr('─'));
     console.log(c(`\n  Total: ${allProxies.length} proxies listed above.`, C.bold, C.white));
-    console.log(c('  Tip: Run with --test flag to check which ones are alive:', C.dim));
+    console.log(c('  Tip: Run with --test flag to verify and save live proxies to proxy-store.json:', C.dim));
     console.log(c('       node proxy.js --test\n', C.cyan));
   }
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(c('\n✗ Error: ' + err.message, C.red));
   process.exit(1);
 });
