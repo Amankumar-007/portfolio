@@ -58,29 +58,19 @@ export default function ModernNavbar() {
   const [activeSection, setActiveSection] = useState("hero");
   const panelWidth = usePanelWidth(440, 24);
 
-  // Scroll spy on the homepage: the section crossing the upper third of the viewport is "current"
+  // Scroll spy on the homepage: the section crossing a line a third of the way down is "current".
+  // An observer on that line, so nothing is measured while scrolling.
   useEffect(() => {
     if (pathname !== "/") return;
-    let frame = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const line = window.innerHeight * 0.33;
-        for (const id of Object.keys(SECTION_LABELS)) {
-          const r = document.getElementById(id)?.getBoundingClientRect();
-          if (r && r.top <= line && r.bottom > line) {
-            setActiveSection(id);
-            break;
-          }
-        }
-      });
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-    };
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActiveSection(e.target.id)),
+      { rootMargin: "-33% 0px -67% 0px" }
+    );
+    for (const id of Object.keys(SECTION_LABELS)) {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    }
+    return () => io.disconnect();
   }, [pathname]);
 
   // Close on Escape and whenever the route changes

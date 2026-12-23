@@ -20,7 +20,7 @@ export interface Project {
 
 export const getAllProjects = (): Project[] => [
   {
-    id: "project-12",
+    id: "plotmint",
     title: "PlotMint — Movie Platform & Native Android App",
     description: "High-performance movie discovery, personalized recommendation, and social streaming platform built with an asynchronous Python & FastAPI backend, Supabase PostgreSQL database, and Redis caching. Along with the modern Next.js responsive web application, includes a dedicated native Android mobile application (built with Expo / React Native) featuring gesture navigation, offline watchlists, and instant trailer playback.",
     category: "Full Stack",
@@ -34,7 +34,7 @@ export const getAllProjects = (): Project[] => [
     featured: true
   },
   {
-    id: "project-9",
+    id: "snippetsx",
     title: "SnippetsX",
     description: "Real-time collaborative code editor used by 10K+ developers every month. A custom Operational Transformation engine syncs live cursors in under 10ms, and code in 40+ languages runs inside isolated Docker sandboxes with output streamed to every collaborator. Ships with team workspaces, RBAC, expiring and burn-on-view links, an embeddable widget and a REST API.",
     category: "SaaS",
@@ -53,7 +53,7 @@ export const getAllProjects = (): Project[] => [
     features: ["Live multiplayer editing with sub-10ms OT sync", "Sandboxed execution for 40+ languages", "Team workspaces with role-based access", "Expiring, private and burn-on-view links", "Embeddable widget and REST API"],
   },
   {
-    id: "project-5",
+    id: "tomatoai",
     title: "TomatoAI",
     description: "AI platform with user accounts and a multi-agent assistant that chats with every top model in one place. Includes a 440+ tool AI directory, a web scraper, resume analyser, prompt generator, content tools and a library of n8n automation templates, all server-rendered in Next.js for SEO.",
     category: "AI Tools",
@@ -73,7 +73,7 @@ export const getAllProjects = (): Project[] => [
     features: ["User accounts, guest sessions and chat history", "Multi-agent assistant across top LLMs", "Web scraper and resume analyser", "Prompt generator and content tools", "Directory of 440+ AI tools and n8n templates"],
   },
   {
-    id: "project-10",
+    id: "awasdhara",
     title: "Awasdhara",
     description: "Real estate platform with a complete CRM behind it: lead pipeline, an associate network tree with commission tracking, an interactive plot inventory map, EMI plans and verified listings for buyers and investors.",
     category: "Real Estate",
@@ -92,7 +92,7 @@ export const getAllProjects = (): Project[] => [
     features: ["Lead pipeline and customer CRM", "Associate network tree with commissions", "Interactive block-by-block plot map", "EMI plans and booking flows", "Verified project listings"],
   },
   {
-    id: "project-11",
+    id: "twofloww",
     title: "TwoFloww",
     description: "My freelance software agency. TwoFloww designs and builds websites, apps, UI/UX and AI-powered products for startups and growing businesses, with SEO-first builds and published case studies.",
     category: "Web Development",
@@ -111,87 +111,88 @@ export const getAllProjects = (): Project[] => [
     features: ["Web and mobile app development", "UI/UX design systems", "AI and machine-learning solutions", "SEO-first builds", "Published client case studies"],
   },
   {
-    id: "project-3",
+    id: "learning-management-system",
     title: "Learning Management System (LMS)",
     description: "Four-role EdTech platform (Admin, Instructor, Student, Examiner) with JWT-protected routes, role-based access control (RBAC) and Stripe course payments. Comprehensive learning management system with interactive courses, detailed assessments, certifications, and student progress tracking for seamless educational experiences.",
     category: "Full Stack",
     video: "/lms/lms.mp4",
     screenshots: [
-      { url: "/lms/Screenshot 2025-05-27 131624.png", alt: "LMS Dashboard" }
+      { url: "/lms/Screenshot 2025-05-27 131624.png", alt: "Learning management system dashboard" }
     ],
     year: "2025",
     tags: ["Education", "React", "Node.js", "MongoDB", "JWT", "Stripe"]
   },
   {
-    id: "project-2",
+    id: "real-estate-marketplace",
     title: "Real Estate Marketplace",
     description: "Property portal with separate admin, seller and buyer dashboards and multi-parameter search on indexed MongoDB queries. Built a comprehensive real estate marketplace with advanced filtering by location, price, property type, and amenities. Implemented efficient database queries and real-time property listings for seamless browsing experience.",
     category: "Web Development",
     video: "/real-estate/real-estate.mp4",
     screenshots: [
-      { url: "/ss-3.png", alt: "Real Estate Platform" }
+      { url: "/ss-3.png", alt: "Real estate marketplace property listings" }
     ],
     year: "2025",
     tags: ["Real Estate", "React", "Node.js", "MongoDB", "Express"]
   },
   {
-    id: "project-6",
-    title: "Lenis Restaurant App",
+    id: "restaurant-ordering-app",
+    title: "Restaurant Ordering App",
     description: "A sleek restaurant application with Lenis smooth scrolling, online ordering, and reservation management for an enhanced dining experience.",
     category: "Restaurant",
     video: "/restro-1/restro-1.mp4",
     screenshots: [
-      { url: "/restro-1/restro-1.png", alt: "Restaurant App" }
+      { url: "/restro-1/restro-1.png", alt: "Restaurant website with online menu and ordering" }
     ],
     year: "2025",
     tags: ["Restaurant", "Lenis", "React"]
   },
   {
-    id: "project-1",
+    id: "ecommerce-website",
     title: "E-commerce Website",
     description: "A robust e-commerce platform featuring product catalogs, secure user authentication, and integrated payment gateways for smooth transactions.",
     category: "Web Development",
     video: "/ecommerce/ecommerce.mp4",
     screenshots: [
-      { url: "/ss-1.png", alt: "E-commerce Platform" }
+      { url: "/ss-1.png", alt: "E-commerce website storefront" }
     ],
     year: "2023",
     tags: ["E-commerce", "Payment", "React"]
   },
   {
-    id: "project-4",
+    id: "employee-management-system",
     title: "Employee Management System",
-    description: "An Uber-like ride-sharing app with real-time tracking, booking capabilities, and seamless payment integration.",
-    category: "Mobile App",
+    description: "Employee management web app with separate admin and employee portals: searchable staff records, departments, task assignment and profile management.",
+    category: "Web Development",
     video: "/employee/employee.mp4",
     screenshots: [
-      { url: "/emp/Screenshot 2025-05-29 122724.png", alt: "Employee Management" }
+      { url: "/emp/Screenshot 2025-05-29 122724.png", alt: "Employee management system login screen with admin and employee roles" }
     ],
-    year: "2022",
-    tags: ["Mobile", "Management", "React Native"]
+    year: "2025",
+    tags: ["React", "TypeScript", "Tailwind CSS", "Role-based Access", "HR Dashboard"]
   },
   {
-    id: "project-7",
-    title: "Lenis Restaurant Reservation System",
+    id: "restaurant-reservation-system",
+    title: "Restaurant Reservation System",
     description: "A user-friendly reservation system for restaurants, leveraging Lenis for smooth UI transitions and efficient booking management.",
     category: "Restaurant",
     video: "/restro-2/restro-2.mp4",
     screenshots: [
-      { url: "/restro-2/restro-2.png", alt: "Restaurant Reservation" }
+      { url: "/restro-2/restro-2.png", alt: "Restaurant table reservation system" }
     ],
     year: "2025",
     tags: ["Restaurant", "Reservations", "Lenis"]
   },
   {
-    id: "project-8",
-    title: "Type-riser",
-    description: "Multi-tenant platform with subscription billing and analytics.",
-    category: "SaaS",
+    id: "type-riser",
+    title: "TypeRiser",
+    description: "Typing speed test that measures words per minute and accuracy, with word-count and timed modes from 15 to 120 seconds.",
+    category: "EdTech",
     video: "/type-riser/type-riser.mp4",
     screenshots: [
-      { url: "/type-riser/type-riser.png", alt: "Type-riser Platform" }
+      { url: "/type-riser/type-riser.png", alt: "TypeRiser typing speed test with timer and word modes" }
     ],
     year: "2025",
-    tags: ["SaaS", "Multi-tenant", "Analytics"]
+    tags: ["React", "Typing Test", "WPM", "EdTech"],
+    link: "https://typing-riser.vercel.app/"
   }
 ];

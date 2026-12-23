@@ -10,16 +10,13 @@ import { Reveal, ScrollWords, Stagger, StaggerItem, ImageReveal } from "@/compon
 import { useSmoothScroll } from "@/components/motion/smooth-scroll";
 import { Section, Heading, Pill, LineArt, FeaturedProject, PageShell, FaqList, LINE } from "@/components/editorial/kit";
 import { getAllThoughts } from "@/data/thoughts";
+import { postCovers } from "@/data/post-covers";
 import { getAllProjects } from "@/data/projects";
 import { stats, services, experience, credentials, testimonials, brands, stack, faqs } from "@/data/profile";
 
-const FLAGSHIP = ["project-9", "project-5", "project-10", "project-11"];
+const FLAGSHIP = ["snippetsx", "tomatoai", "awasdhara", "twofloww"];
 const projects = FLAGSHIP.map((id) => getAllProjects().find((p) => p.id === id)!).filter(Boolean);
 
-const postCovers: Record<string, string> = {
-  "building-snippetsx": "/shots/snippetsx-home.webp",
-  "building-tomatoai": "/shots/tomatoai-home.webp",
-};
 const posts = getAllThoughts().slice(0, 3);
 
 export default function EditorialHomepage() {
@@ -59,7 +56,7 @@ export default function EditorialHomepage() {
         <Heading title={"A Selection of My\nBest Work."} action={<Pill href="/projects">View All</Pill>} />
         <div className="space-y-24 sm:space-y-32">
           {projects.map((p, i) => (
-            <FeaturedProject key={p.id} project={p} index={i} priority={i === 0} />
+            <FeaturedProject key={p.id} project={p} index={i} />
           ))}
         </div>
       </Section>
@@ -71,7 +68,9 @@ export default function EditorialHomepage() {
           {services.map((s) => (
             <StaggerItem key={s.title}>
               <LineArt variant={s.art} />
-              <h3 className="text-lg font-semibold tracking-tight text-zinc-950 mt-6">{s.title}</h3>
+              <h3 className="text-lg font-semibold tracking-tight text-zinc-950 mt-6">
+                <Link href={`/services/${s.slug}`} className="hover:text-[#EB4A2B] transition-colors">{s.title}</Link>
+              </h3>
               <p className="text-sm text-zinc-500 leading-relaxed mt-3 max-w-sm">{s.text}</p>
             </StaggerItem>
           ))}
@@ -242,7 +241,7 @@ export default function EditorialHomepage() {
           ))}
         </Stagger>
 
-        <Reveal className="relative overflow-hidden mt-10 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+        <Reveal className="relative overflow-hidden mt-10 [content-visibility:auto] [contain-intrinsic-size:auto_48px] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
           <div className="flex w-max gap-3 animate-[marquee_40s_linear_infinite] hover:[animation-play-state:paused] will-change-transform">
             {[...stack, ...stack].map((s, i) => (
               <div

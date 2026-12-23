@@ -9,7 +9,7 @@ export default function CareerPageClient() {
     <PageShell>
       <PageHero
         eyebrow="Career"
-        title={"From Curious\nto Shipping."}
+        title={"My Developer\nJourney."}
         intro="How a self-taught developer ended up building products used by thousands of people every month."
       />
 

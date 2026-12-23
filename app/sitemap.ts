@@ -1,100 +1,22 @@
-import { MetadataRoute } from 'next'
-import { getAllProjects } from '@/data/projects'
-import { getAllThoughts } from '@/data/thoughts'
+import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/data/profile";
+import { pageSeo } from "@/data/seo";
+import { getAllProjects } from "@/data/projects";
+import { getAllThoughts } from "@/data/thoughts";
+import { servicePages } from "@/data/service-pages";
+
+/**
+ * Bump when page content changes. A lastmod that always says "today" teaches Google to ignore it.
+ * priority and changefreq are left out on purpose: Google does not use them.
+ */
+const CONTENT_UPDATED = "2026-12-23";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-    const baseUrl = 'https://amankumarr.in'
-    const currentDate = new Date().toISOString()
-
-    // Get all actual projects from data
-    const projects = getAllProjects()
-    const thoughts = getAllThoughts()
-
-    // Static routes — only pages that actually exist and return 200
-    const staticRoutes = [
-        {
-            url: baseUrl,
-            lastModified: currentDate,
-            changeFrequency: 'weekly' as const,
-            priority: 1.0
-        },
-        {
-            url: `${baseUrl}/about`,
-            lastModified: currentDate,
-            changeFrequency: 'monthly' as const,
-            priority: 0.9
-        },
-        {
-            url: `${baseUrl}/services`,
-            lastModified: currentDate,
-            changeFrequency: 'monthly' as const,
-            priority: 0.9
-        },
-        {
-            url: `${baseUrl}/projects`,
-            lastModified: currentDate,
-            changeFrequency: 'weekly' as const,
-            priority: 0.9
-        },
-        {
-            url: `${baseUrl}/skills`,
-            lastModified: currentDate,
-            changeFrequency: 'monthly' as const,
-            priority: 0.8
-        },
-        {
-            url: `${baseUrl}/career`,
-            lastModified: currentDate,
-            changeFrequency: 'monthly' as const,
-            priority: 0.8
-        },
-        {
-            url: `${baseUrl}/contact`,
-            lastModified: currentDate,
-            changeFrequency: 'monthly' as const,
-            priority: 0.7
-        },
-        {
-            url: `${baseUrl}/roadmap`,
-            lastModified: currentDate,
-            changeFrequency: 'monthly' as const,
-            priority: 0.6
-        },
-        {
-            url: `${baseUrl}/experience`,
-            lastModified: currentDate,
-            changeFrequency: 'monthly' as const,
-            priority: 0.8
-        },
-        {
-            url: `${baseUrl}/thoughts`,
-            lastModified: currentDate,
-            changeFrequency: 'weekly' as const,
-            priority: 0.8
-        },
-        {
-            url: `${baseUrl}/case-study`,
-            lastModified: currentDate,
-            changeFrequency: 'monthly' as const,
-            priority: 0.7
-        }
-    ]
-
-    // Dynamic project detail pages
-    const projectRoutes = projects.map((project) => ({
-        url: `${baseUrl}/projects/${project.id}`,
-        lastModified: currentDate,
-        changeFrequency: 'monthly' as const,
-        priority: 0.7
-    }))
-
-    // Dynamic thought/article detail pages
-    const thoughtRoutes = thoughts.map((thought) => ({
-        url: `${baseUrl}/thoughts/${thought.id}`,
-        lastModified: thought.date,
-        changeFrequency: 'yearly' as const,
-        priority: 0.6
-    }))
-
-    return [...staticRoutes, ...projectRoutes, ...thoughtRoutes]
+  const entry = (path: string, lastModified = CONTENT_UPDATED) => ({ url: path === "/" ? SITE_URL : `${SITE_URL}${path}`, lastModified });
+  return [
+    ...Object.keys(pageSeo).map((p) => entry(p)),
+    ...servicePages.map((s) => entry(`/services/${s.slug}`)),
+    ...getAllProjects().map((p) => entry(`/projects/${p.id}`)),
+    ...getAllThoughts().map((t) => entry(`/thoughts/${t.id}`, t.date)),
+  ];
 }

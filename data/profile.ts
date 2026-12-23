@@ -35,21 +35,25 @@ export const services = [
   {
     art: "hex" as const,
     title: "Full Stack Development.",
+    slug: "full-stack-development",
     text: "Fast, scalable web apps with Next.js, Node.js, Python and PostgreSQL, from database to UI.",
   },
   {
     art: "arcs" as const,
     title: "AI & LLM Integration.",
+    slug: "ai-llm-integration",
     text: "AI agents, RAG and LLM-powered features built into real, production products.",
   },
   {
     art: "cone" as const,
     title: "Real-time Systems.",
+    slug: "real-time-systems",
     text: "Live collaboration over WebSockets with sub-10ms sync for multiplayer experiences.",
   },
   {
     art: "squares" as const,
     title: "SaaS & CRM Platforms.",
+    slug: "saas-crm-platforms",
     text: "Auth, roles, payments and dashboards: everything a product needs to launch.",
   },
 ];
@@ -168,7 +172,7 @@ export const stack = [
   { name: "MongoDB", icon: devicon("mongodb/mongodb-original.svg") },
   { name: "Redis", icon: devicon("redis/redis-original.svg") },
   { name: "Docker", icon: devicon("docker/docker-original.svg") },
-  { name: "AWS", icon: devicon("amazonwebservices/amazonwebservices-original-wordmark.svg") },
+  { name: "AWS", icon: devicon("amazonwebservices/amazonwebservices-original.svg") },
 ];
 
 export type SkillLevel = "Expert" | "Advanced" | "Intermediate";
@@ -221,7 +225,7 @@ export const skillGroups: { name: string; blurb: string; items: { name: string; 
     name: "Cloud & DevOps",
     blurb: "Shipping, scaling and watching it in production.",
     items: [
-      { name: "AWS", level: "Advanced", icon: devicon("amazonwebservices/amazonwebservices-original-wordmark.svg"), details: ["EC2", "S3", "Lambda", "CloudFront"] },
+      { name: "AWS", level: "Advanced", icon: devicon("amazonwebservices/amazonwebservices-original.svg"), details: ["EC2", "S3", "Lambda", "CloudFront"] },
       { name: "Docker", level: "Advanced", icon: devicon("docker/docker-original.svg"), details: ["Sandboxes", "Compose", "Registries"] },
       { name: "CI/CD", level: "Advanced", icon: devicon("githubactions/githubactions-original.svg"), details: ["GitHub Actions", "Preview deploys"] },
       { name: "Vercel", level: "Advanced", icon: devicon("vercel/vercel-original.svg"), details: ["Edge", "Analytics"] },
@@ -274,6 +278,10 @@ export const faqs = [
     a: "Yes. I'm open to full-time roles, freelance SaaS projects and collaborations. Email me at amanr3388@gmail.com.",
   },
   {
+    q: "How do I hire Aman Kumar?",
+    a: "Email amanr3388@gmail.com or use the contact page with a few lines about the project, your timeline and any links. Aman works remotely with teams anywhere, on fixed-scope projects, ongoing support or full-time roles.",
+  },
+  {
     q: "What's your biggest project?",
     a: "SnippetsX, a real-time collaborative code editor with sub-10ms sync and 40+ sandboxed languages, used by 10K+ developers every month.",
   },
@@ -291,7 +299,7 @@ export const serviceDetails = [
     summary: "Production web apps from database schema to polished UI, built to stay fast as they grow.",
     deliverables: ["Next.js & React front ends", "Node.js / FastAPI back ends and REST APIs", "PostgreSQL & MongoDB data models", "Auth, roles and payments"],
     stack: ["Next.js", "TypeScript", "Node.js", "FastAPI", "PostgreSQL"],
-    proof: { project: "project-9", label: "SnippetsX: 10K+ monthly users", image: "/shots/snippetsx-features.webp" },
+    proof: { project: "snippetsx", label: "SnippetsX: 10K+ monthly users", image: "/shots/snippetsx-features.webp" },
   },
   {
     slug: "ai-llm-integration",
@@ -300,7 +308,7 @@ export const serviceDetails = [
     summary: "AI features that ship: assistants, agents and RAG wired into real products, with streaming and guardrails.",
     deliverables: ["Multi-model chat assistants", "Tool-calling agents and workflows", "RAG over your own documents", "Prompt design and evaluation"],
     stack: ["OpenAI", "Claude", "LangChain", "Embeddings", "Streaming"],
-    proof: { project: "project-5", label: "TomatoAI: multi-agent AI platform", image: "/shots/tomatoai-home.webp" },
+    proof: { project: "tomatoai", label: "TomatoAI: multi-agent AI platform", image: "/shots/tomatoai-home.webp" },
   },
   {
     slug: "real-time-systems",
@@ -309,7 +317,7 @@ export const serviceDetails = [
     summary: "Live collaboration and multiplayer experiences over WebSockets, with sub-10ms sync.",
     deliverables: ["Live cursors and presence", "Operational Transformation sync", "Sandboxed code execution", "Streaming output to many clients"],
     stack: ["WebSockets", "Redis", "Docker", "Node.js"],
-    proof: { project: "project-9", label: "SnippetsX: live multiplayer editor", image: "/shots/snippetsx-how.webp" },
+    proof: { project: "snippetsx", label: "SnippetsX: live multiplayer editor", image: "/shots/snippetsx-how.webp" },
   },
   {
     slug: "saas-crm-platforms",
@@ -318,7 +326,7 @@ export const serviceDetails = [
     summary: "Everything a product needs to launch and run: dashboards, roles, pipelines and billing.",
     deliverables: ["Admin dashboards and CRM", "Lead pipelines and network trees", "Role-based access control", "Stripe billing and EMI plans"],
     stack: ["Next.js", "MongoDB", "Stripe", "JWT"],
-    proof: { project: "project-10", label: "Awasdhara: real-estate CRM", image: "/shots/awasdhara-interactive.webp" },
+    proof: { project: "awasdhara", label: "Awasdhara: real-estate CRM", image: "/shots/awasdhara-interactive.webp" },
   },
   {
     slug: "scraping-automation",
@@ -327,7 +335,7 @@ export const serviceDetails = [
     summary: "Web scrapers, data pipelines and n8n workflows that take repetitive work off your team's plate.",
     deliverables: ["Web scrapers and data extraction", "n8n and Zapier workflows", "Scheduled jobs and integrations", "Clean data delivered to your tools"],
     stack: ["Python", "n8n", "FastAPI", "Redis"],
-    proof: { project: "project-5", label: "TomatoAI: scraper & n8n templates", image: "/shots/tomatoai-n8n.webp" },
+    proof: { project: "tomatoai", label: "TomatoAI: scraper & n8n templates", image: "/shots/tomatoai-n8n.webp" },
   },
   {
     slug: "websites-seo",
@@ -336,7 +344,7 @@ export const serviceDetails = [
     summary: "Fast, search-friendly marketing sites and landing pages, ready for Google and AI answer engines.",
     deliverables: ["Marketing sites and landing pages", "Technical SEO and structured data", "Core Web Vitals tuning", "CMS and blog setup"],
     stack: ["Next.js", "Tailwind CSS", "Schema.org", "Vercel"],
-    proof: { project: "project-11", label: "TwoFloww: agency website", image: "/shots/twofloww-services.webp" },
+    proof: { project: "twofloww", label: "TwoFloww: agency website", image: "/shots/twofloww-services.webp" },
   },
 ];
 

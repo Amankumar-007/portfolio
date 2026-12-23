@@ -31,7 +31,7 @@ export default function ContactPageClient() {
     <PageShell>
       <PageHero
         eyebrow="Contact"
-        title={"Let's Build\nSomething Good."}
+        title={"Hire a Full\nStack Developer."}
         intro={`${person.availability} I usually reply within a day.`}
       />
 

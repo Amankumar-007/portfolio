@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ElementType, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type ElementType, type ReactNode } from "react";
 import {
   motion,
   useMotionValue,
@@ -12,13 +12,44 @@ import {
 } from "framer-motion";
 
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
-// Fire a little before the element is fully in view; once = stays revealed when scrolling back up
-const VIEWPORT = { once: true, margin: "0px 0px -10% 0px" } as const;
+/*
+ * Scroll reveals. One shared observer marks an element with `data-in` the first time it is seen and
+ * the CSS in globals.css (.rv*) does the rest, so they run on the compositor and nothing re-renders.
+ */
+let observer: IntersectionObserver | null = null;
+const getObserver = () =>
+  (observer ??= new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        observer!.unobserve(target);
+        const gap = Number((target as HTMLElement).dataset.gap);
+        if (gap) target.querySelectorAll<HTMLElement>(".rv-item").forEach((el, i) => (el.style.animationDelay = `${(i * gap).toFixed(2)}s`));
+        target.setAttribute("data-in", "");
+      }
+    },
+    // Fires just after the element enters. The huge top margin counts everything above the viewport as
+    // seen, so jumping or flicking past a section never leaves it blank for the scroll back up.
+    { rootMargin: "100000px 0px -10% 0px" }
+  ));
+
+/** Attach to an element whose .rv* styles should play once, when it first scrolls into view. */
+export function useRevealRef<T extends Element>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = getObserver();
+    io.observe(el);
+    return () => io.unobserve(el);
+  }, []);
+  return ref;
+}
 
 /* Fade + rise, once. */
 export function Reveal({
   children,
-  className,
+  className = "",
   delay = 0,
   y = 28,
   as = "div",
@@ -29,47 +60,27 @@ export function Reveal({
   y?: number;
   as?: "div" | "li" | "article" | "section" | "span";
 }) {
-  const M = motion[as] as typeof motion.div;
+  const ref = useRevealRef<HTMLElement>();
+  const Tag = as as ElementType;
   return (
-    <M
-      className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={VIEWPORT}
-      transition={{ duration: 0.9, ease: EASE_OUT, delay }}
-    >
+    <Tag ref={ref} className={`rv ${className}`} style={{ "--rise": `${y}px`, animationDelay: delay ? `${delay}s` : undefined }}>
       {children}
-    </M>
+    </Tag>
   );
 }
 
 /* Children reveal one after another. Wrap each child in <StaggerItem>. */
 export function Stagger({ children, className, gap = 0.08 }: { children: ReactNode; className?: string; gap?: number }) {
+  const ref = useRevealRef<HTMLDivElement>();
   return (
-    <motion.div
-      className={className}
-      initial="hidden"
-      whileInView="show"
-      viewport={VIEWPORT}
-      variants={{ show: { transition: { staggerChildren: gap } } }}
-    >
+    <div ref={ref} data-gap={gap} className={`rv-group ${className ?? ""}`}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
 export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <motion.div
-      className={className}
-      variants={{
-        hidden: { opacity: 0, y: 24 },
-        show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE_OUT } },
-      }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={`rv-item ${className ?? ""}`}>{children}</div>;
 }
 
 /**
@@ -86,39 +97,39 @@ export function RevealText({
   as?: ElementType;
   className?: string;
   delay?: number;
-  /** Animate on mount instead of on scroll (for above-the-fold headings). */
+  /** Animate on load instead of on scroll (for above-the-fold headings). Doesn't wait for JavaScript. */
   immediate?: boolean;
 }) {
   const Tag = as;
+  const ref = useRevealRef<HTMLSpanElement>();
   const lines = text.split("\n");
   let index = 0;
-  const trigger = immediate ? { animate: "show" } : { whileInView: "show", viewport: VIEWPORT };
 
   return (
     <Tag className={className} aria-label={text.replace(/\n/g, " ")}>
-      <motion.span className="block" initial="hidden" {...trigger} aria-hidden>
+      <span ref={ref} className={immediate ? "block" : "rv-text block"} aria-hidden>
         {lines.map((line, li) => (
           <span key={li} className="block">
-            {line.split(" ").map((word, wi) => {
+            {line.split(" ").map((word, wi, words) => {
               const i = index++;
+              // The space sits outside the mask, so text extraction (crawlers, copy) sees separate words
               return (
-                <span key={wi} className="inline-block overflow-hidden align-bottom pt-[0.12em] -mt-[0.12em] pb-[0.26em] -mb-[0.26em]">
-                  <motion.span
-                    className="inline-block will-change-transform"
-                    variants={{
-                      hidden: { y: "140%" },
-                      show: { y: "0%", transition: { duration: 0.9, ease: EASE_OUT, delay: delay + i * 0.05 } },
-                    }}
-                  >
-                    {word}
-                    {wi < line.split(" ").length - 1 ? " " : ""}
-                  </motion.span>
-                </span>
+                <Fragment key={wi}>
+                  <span className="inline-block overflow-hidden align-bottom pt-[0.12em] -mt-[0.12em] pb-[0.26em] -mb-[0.26em]">
+                    <span
+                      className={`inline-block ${immediate ? "hero-word" : "rv-word"}`}
+                      style={{ animationDelay: `${(delay + i * 0.05).toFixed(2)}s` }}
+                    >
+                      {word}
+                    </span>
+                  </span>
+                  {wi < words.length - 1 || li < lines.length - 1 ? " " : null}
+                </Fragment>
               );
             })}
           </span>
         ))}
-      </motion.span>
+      </span>
     </Tag>
   );
 }
@@ -198,17 +209,12 @@ export function Parallax({
 }
 
 /* Image frame that wipes open from the bottom when it scrolls in. */
-export function ImageReveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+export function ImageReveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const ref = useRevealRef<HTMLDivElement>();
   return (
-    <motion.div
-      className={className}
-      initial={{ clipPath: "inset(18% 0% 0% 0%)", opacity: 0 }}
-      whileInView={{ clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }}
-      viewport={VIEWPORT}
-      transition={{ duration: 1.1, ease: EASE_OUT, delay }}
-    >
+    <div ref={ref} className={`rv rv-wipe ${className}`} style={{ animationDelay: delay ? `${delay}s` : undefined }}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 

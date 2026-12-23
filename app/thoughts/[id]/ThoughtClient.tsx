@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PageShell, PageHero, Section, Pill, LINE } from "@/components/editorial/kit";
 import { Reveal, ImageReveal, Stagger, StaggerItem } from "@/components/motion/reveal";
-import { postCovers } from "../ThoughtsPageClient";
+import { postCovers } from "@/data/post-covers";
 import type { Thought } from "@/data/thoughts";
 
 export default function ThoughtClient({ thought, allThoughts }: { thought: Thought; allThoughts: Thought[] }) {
@@ -16,7 +16,7 @@ export default function ThoughtClient({ thought, allThoughts }: { thought: Thoug
     <PageShell>
       <PageHero eyebrow={`Journal / ${thought.tags[0]}`} title={thought.title}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/80">
-          <span className="font-semibold text-white">Aman Kumar</span>
+          <Link href="/about" rel="author" className="font-semibold text-white hover:underline underline-offset-4">Aman Kumar</Link>
           <span className="w-1 h-1 rounded-full bg-white/50" />
           <time dateTime={thought.date}>{thought.displayDate}</time>
           <span className="w-1 h-1 rounded-full bg-white/50" />
@@ -32,7 +32,7 @@ export default function ThoughtClient({ thought, allThoughts }: { thought: Thoug
 
           {cover && (
             <ImageReveal className="relative aspect-[16/10] overflow-hidden bg-zinc-100 ring-1 ring-inset ring-zinc-200/80 mt-12">
-              <Image src={cover} alt="" fill sizes="(max-width: 768px) 100vw, 680px" className="object-cover object-top" />
+              <Image src={cover} alt={`Screenshot for ${thought.title}`} fill sizes="(max-width: 768px) 100vw, 680px" className="object-cover object-top" />
             </ImageReveal>
           )}
 

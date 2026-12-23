@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Plus, Trophy } from "lucide-react";
 import { PageShell, PageHero, HeroStats, Section, Heading, Pill, LINE } from "@/components/editorial/kit";
 import { Stagger, StaggerItem, Reveal, EASE_OUT } from "@/components/motion/reveal";
@@ -15,7 +15,7 @@ export default function ExperiencePageClient() {
     <PageShell>
       <PageHero
         eyebrow="Experience"
-        title={"Where I've\nBuilt Things."}
+        title={"Full Stack\nExperience."}
         intro="Two product teams, one intensive training programme and a lot of self-taught late nights. Here's the short version."
       >
         <HeroStats items={stats} />
@@ -55,12 +55,9 @@ export default function ExperiencePageClient() {
                   </span>
                 </button>
 
-                <AnimatePresence initial={false}>
-                  {isOpen && (
                     <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
+                      initial={false}
+                      animate={isOpen ? { height: "auto", opacity: 1, visibility: "visible" } : { height: 0, opacity: 0, transitionEnd: { visibility: "hidden" } }}
                       transition={{ duration: 0.5, ease: EASE_OUT }}
                       className="overflow-hidden"
                     >
@@ -85,8 +82,6 @@ export default function ExperiencePageClient() {
                         </div>
                       </div>
                     </motion.div>
-                  )}
-                </AnimatePresence>
               </StaggerItem>
             );
           })}

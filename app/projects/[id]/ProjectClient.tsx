@@ -6,23 +6,7 @@ import { ArrowUpRight, Check } from "lucide-react";
 import { PageShell, PageHero, Section, Heading, ProjectShowcase, Pill, pageLabel, LINE } from "@/components/editorial/kit";
 import { Reveal, Stagger, StaggerItem, ImageReveal, RevealText } from "@/components/motion/reveal";
 import type { Project } from "@/data/projects";
-
-export interface CaseStudy {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  image: string;
-  year: string;
-  client: string;
-  role: string;
-  challenge: string;
-  solution: string;
-  results: string;
-  gallery: string[];
-  demoUrl?: string;
-  githubUrl?: string;
-}
+import type { CaseStudy } from "@/data/case-studies";
 
 const usable = (url?: string) => !!url && url !== "#" && !url.includes("amanr.dev");
 
@@ -30,10 +14,12 @@ export function ProjectClient({
   caseStudy,
   project,
   next,
+  service,
 }: {
   caseStudy: CaseStudy;
   project?: Project;
   next?: { id: string; title: string; image?: string };
+  service?: { slug: string; title: string; summary: string };
 }) {
   const title = project?.title ?? caseStudy.title;
   const live = project?.link ?? (usable(caseStudy.demoUrl) ? caseStudy.demoUrl : undefined);
@@ -99,7 +85,7 @@ export function ProjectClient({
 
       <Section id="preview" label="Preview">
         <div className="pb-8 sm:pb-12">
-          <ProjectShowcase project={showcaseProject} priority />
+          <ProjectShowcase project={showcaseProject} />
         </div>
       </Section>
 
@@ -169,6 +155,14 @@ export function ProjectClient({
               </figure>
             ))}
           </div>
+        </Section>
+      )}
+
+      {service && (
+        <Section id="service" label="Related Service">
+          <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.035em] leading-[1.1] text-zinc-950">Need something like this?</h2>
+          <p className="text-base text-zinc-500 leading-relaxed mt-4 mb-8 max-w-lg">{service.summary}</p>
+          <Pill href={`/services/${service.slug}`}>{service.title}</Pill>
         </Section>
       )}
 

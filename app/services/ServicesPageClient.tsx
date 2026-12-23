@@ -46,7 +46,7 @@ export default function ServicesPageClient() {
     <PageShell>
       <PageHero
         eyebrow="Services"
-        title={"Services That\nActually Ship."}
+        title={"Full Stack & AI\nServices."}
         intro="From a first MVP to an AI feature in an existing product, I design, build and launch it end to end."
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-8">
@@ -95,6 +95,11 @@ export default function ServicesPageClient() {
                       {t}
                     </span>
                   ))}
+                </Reveal>
+                <Reveal delay={0.2} className="mt-8">
+                  <Pill href={`/services/${s.slug}`} variant="outline">
+                    {`About ${s.title}`}
+                  </Pill>
                 </Reveal>
               </div>
 

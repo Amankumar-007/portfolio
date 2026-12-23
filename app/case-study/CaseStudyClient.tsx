@@ -9,7 +9,7 @@ import { PageShell, PageHero, Section, LINE } from "@/components/editorial/kit";
 import { Stagger, StaggerItem, ImageReveal } from "@/components/motion/reveal";
 import { getAllProjects } from "@/data/projects";
 
-const IDS = ["project-9", "project-5", "project-10", "project-11", "project-12"];
+const IDS = ["snippetsx", "tomatoai", "awasdhara", "twofloww", "plotmint"];
 
 export default function CaseStudyClient() {
   const projects = IDS.map((id) => getAllProjects().find((p) => p.id === id)!).filter(Boolean);
@@ -24,7 +24,7 @@ export default function CaseStudyClient() {
     <PageShell>
       <PageHero
         eyebrow="Case Studies"
-        title={"How the Work\nGot Made."}
+        title={"Full Stack\nCase Studies."}
         intro="Deep dives into the problems, decisions and results behind my flagship products."
       />
 

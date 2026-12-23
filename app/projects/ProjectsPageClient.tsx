@@ -10,7 +10,7 @@ import { EASE_OUT } from "@/components/motion/reveal";
 import { getAllProjects } from "@/data/projects";
 import { stats } from "@/data/profile";
 
-const FLAGSHIP = ["project-9", "project-5", "project-10", "project-11", "project-12"];
+const FLAGSHIP = ["snippetsx", "tomatoai", "awasdhara", "twofloww", "plotmint"];
 
 export default function ProjectsPageClient() {
   const all = getAllProjects();
@@ -24,7 +24,7 @@ export default function ProjectsPageClient() {
     <PageShell>
       <PageHero
         eyebrow="Projects"
-        title={"Selected Work,\nBuilt to Ship."}
+        title={"Full Stack &\nAI Projects."}
         intro="Products I've designed, built and run in production, from a 10K-user code editor to a full real-estate CRM."
       >
         <HeroStats items={stats} />
@@ -34,7 +34,7 @@ export default function ProjectsPageClient() {
         <Heading title={"Flagship\nProducts."} />
         <div className="space-y-24 sm:space-y-32">
           {featured.map((p, i) => (
-            <FeaturedProject key={p.id} project={p} index={i} priority={i === 0} />
+            <FeaturedProject key={p.id} project={p} index={i} />
           ))}
         </div>
       </Section>

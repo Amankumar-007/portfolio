@@ -1,24 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { motion } from "framer-motion";
 import { PageShell, PageHero, HeroStats, Section, LINE } from "@/components/editorial/kit";
-import { Reveal, RevealText, Stagger, StaggerItem, EASE_OUT } from "@/components/motion/reveal";
+import { Reveal, RevealText, Stagger, StaggerItem, useRevealRef } from "@/components/motion/reveal";
 import { skillGroups, stack, type SkillLevel } from "@/data/profile";
 
 const LEVEL: Record<SkillLevel, number> = { Expert: 3, Advanced: 2, Intermediate: 1 };
 
 function LevelMeter({ level }: { level: SkillLevel }) {
+  const ref = useRevealRef<HTMLSpanElement>();
   return (
-    <span className="flex items-center gap-1" aria-label={`${level} level`}>
+    <span ref={ref} role="img" className="rv-bar flex items-center gap-1" aria-label={`${level} level`}>
       {[1, 2, 3].map((n) => (
-        <motion.span
+        <span
           key={n}
           className={`h-1.5 w-5 rounded-full origin-left ${n <= LEVEL[level] ? "bg-zinc-950" : "bg-zinc-200"}`}
-          initial={{ scaleX: 0 }}
-          whileInView={{ scaleX: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.15 + n * 0.1, ease: EASE_OUT }}
+          style={{ animationDelay: `${(0.15 + n * 0.1).toFixed(2)}s` }}
         />
       ))}
     </span>
@@ -32,7 +29,7 @@ export default function SkillsPageClient() {
     <PageShell>
       <PageHero
         eyebrow="Skills"
-        title={"Tools of\nthe Trade."}
+        title={"Skills &\nTech Stack."}
         intro="The stack I reach for to take a product from a blank repo to production, and keep it fast once it's there."
       >
         <HeroStats
@@ -70,7 +67,7 @@ export default function SkillsPageClient() {
                 <span className="col-start-2 col-span-2 sm:col-start-auto sm:col-span-1 row-start-2 sm:row-start-auto text-sm text-zinc-500">
                   {s.details.join(" · ")}
                 </span>
-                <span className="row-start-1 col-start-3 sm:col-start-auto flex items-center gap-3 justify-end">
+                <span className="row-start-1 col-start-3 sm:col-start-4 flex items-center gap-3 justify-end">
                   <span className="hidden md:block text-xs font-medium text-zinc-400 w-20 text-right">{s.level}</span>
                   <LevelMeter level={s.level} />
                 </span>
@@ -81,7 +78,7 @@ export default function SkillsPageClient() {
       ))}
 
       <section className={`border-b ${LINE} py-14 overflow-hidden`}>
-        <div className="relative [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+        <div className="relative [content-visibility:auto] [contain-intrinsic-size:auto_56px] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
           <div className="flex w-max gap-10 animate-[marquee_45s_linear_infinite] will-change-transform">
             {[...stack, ...stack].map((s, i) => (
               <span key={`${s.name}-${i}`} className="flex items-center gap-3 text-3xl sm:text-5xl font-medium tracking-[-0.04em] text-zinc-950 whitespace-nowrap">

@@ -5,9 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, useInView, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
-import { Reveal, RevealText, ImageReveal, Stagger, StaggerItem, EASE_OUT } from "@/components/motion/reveal";
+import { Reveal, RevealText, ImageReveal, Stagger, StaggerItem, EASE_OUT, useRevealRef } from "@/components/motion/reveal";
 import { WarmBackdrop } from "@/components/sections/photo-hero";
-import { person, socials } from "@/data/profile";
+import { person, socials, serviceDetails } from "@/data/profile";
 import type { Project } from "@/data/projects";
 
 export const LINE = "border-zinc-200/80";
@@ -112,6 +112,7 @@ export function Pill({
 
 /** Minimal line-art marks used for services and capability grids. */
 export function LineArt({ variant }: { variant: "hex" | "arcs" | "cone" | "squares" }) {
+  const ref = useRevealRef<SVGSVGElement>();
   const n = [0, 1, 2, 3, 4, 5, 6];
   const hex = (cx: number, cy: number, r: number) =>
     Array.from({ length: 6 }, (_, i) => {
@@ -120,29 +121,18 @@ export function LineArt({ variant }: { variant: "hex" | "arcs" | "cone" | "squar
     }).join(" ");
 
   return (
-    <motion.svg
-      viewBox="0 0 64 64"
-      className="w-14 h-14 text-zinc-950"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1"
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-    >
+    <svg ref={ref} viewBox="0 0 64 64" className="rv-draw w-14 h-14 text-zinc-950" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
       {n.map((i) => {
-        const draw = {
-          hidden: { pathLength: 0, opacity: 0 },
-          show: { pathLength: 1, opacity: 1, transition: { duration: 1.2, delay: i * 0.07, ease: EASE_OUT } },
-        };
-        if (variant === "hex") return <motion.polygon key={i} variants={draw} points={hex(32 + i * 1.6, 32 - i * 1.6, 28 - i * 3.6)} />;
+        // pathLength=1 lets one CSS rule draw every shape, whatever its real length
+        const draw = { pathLength: 1, style: { animationDelay: `${(i * 0.07).toFixed(2)}s` } };
+        if (variant === "hex") return <polygon key={i} {...draw} points={hex(32 + i * 1.6, 32 - i * 1.6, 28 - i * 3.6)} />;
         if (variant === "arcs")
-          return <motion.path key={i} variants={draw} d={`M${6 + i * 3} 58 V${30 - i * 2} A${24 - i} ${24 - i} 0 0 1 ${54 - i} ${30 - i * 2} V58`} />;
-        if (variant === "cone") return <motion.circle key={i} variants={draw} cx={30 + i * 3.6} cy={32} r={26 - i * 3.4} />;
+          return <path key={i} {...draw} d={`M${6 + i * 3} 58 V${30 - i * 2} A${24 - i} ${24 - i} 0 0 1 ${54 - i} ${30 - i * 2} V58`} />;
+        if (variant === "cone") return <circle key={i} {...draw} cx={30 + i * 3.6} cy={32} r={26 - i * 3.4} />;
         return (
-          <motion.rect
+          <rect
             key={i}
-            variants={draw}
+            {...draw}
             x={8 + i * 3}
             y={8 + i * 3}
             width={48 - i * 6}
@@ -152,7 +142,7 @@ export function LineArt({ variant }: { variant: "hex" | "arcs" | "cone" | "squar
           />
         );
       })}
-    </motion.svg>
+    </svg>
   );
 }
 
@@ -198,49 +188,39 @@ export function PageHero({
         style={{ y }}
         className="relative max-w-[1200px] mx-auto px-6 sm:px-10 lg:px-14 pt-36 sm:pt-44 pb-14 sm:pb-20 min-h-[72svh] sm:min-h-[560px] flex flex-col justify-end will-change-transform"
       >
-        <motion.nav
+        <nav
           aria-label="Breadcrumb"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.1, ease: EASE_OUT }}
-          className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70"
+          className="hero-rise flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70"
         >
-          <Link href="/" className="hover:text-white transition-colors">
+          <Link href="/" className="shrink-0 hover:text-white transition-colors">
             Aman Kumar
           </Link>
-          <span className="w-1 h-1 rounded-full bg-white/50" />
+          <span className="w-1 h-1 shrink-0 rounded-full bg-white/50" />
           <span className="text-white">{eyebrow}</span>
-        </motion.nav>
+        </nav>
 
         <div className="mt-6 grid lg:grid-cols-[minmax(0,1fr)_320px] gap-8 lg:gap-14 items-end">
           <RevealText
             as="h1"
             immediate
-            delay={0.15}
+            delay={0.05}
             text={title}
             className="font-semibold tracking-[-0.045em] leading-[0.98] text-[clamp(2.75rem,6.4vw,6rem)]"
           />
           {intro && (
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.55, ease: EASE_OUT }}
-              className="text-white/[0.85] text-base sm:text-lg font-medium leading-snug tracking-tight lg:pb-3"
+            <p
+              style={{ animationDelay: "0.25s" }}
+              className="hero-rise text-white/[0.85] text-base sm:text-lg font-medium leading-snug tracking-tight lg:pb-3"
             >
               {intro}
-            </motion.p>
+            </p>
           )}
         </div>
 
         {children && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.7, ease: EASE_OUT }}
-            className="mt-10 sm:mt-14"
-          >
+          <div style={{ animationDelay: "0.35s" }} className="hero-rise mt-10 sm:mt-14">
             {children}
-          </motion.div>
+          </div>
         )}
       </motion.div>
     </section>
@@ -287,7 +267,7 @@ export const pageLabel = (url: string, fallback = "Screen") => PAGE_LABELS[pageK
  * Browser frame that cycles through a project's pages (auto-advances while visible),
  * with a phone mockup drifting on its own parallax layer.
  */
-export function ProjectShowcase({ project, href, priority }: { project: Project; href?: string; priority?: boolean }) {
+export function ProjectShowcase({ project, href }: { project: Project; href?: string }) {
   const desktop = project.screenshots.filter((s) => !s.url.includes("mobile"));
   const mobile = project.screenshots.find((s) => s.url.includes("mobile"));
   const [active, setActive] = useState(0);
@@ -320,7 +300,6 @@ export function ProjectShowcase({ project, href, priority }: { project: Project;
             src={shot.url}
             alt={shot.alt ?? `${project.title} screenshot`}
             fill
-            priority={priority && active === 0}
             sizes="(max-width: 1024px) 100vw, 860px"
             className="object-cover object-top transition-transform duration-700 ease-out group-hover/frame:scale-[1.02]"
           />
@@ -374,12 +353,10 @@ export function ProjectShowcase({ project, href, priority }: { project: Project;
               {pageLabel(s.url, `Screen ${i + 1}`)}
               <span className="absolute left-0 bottom-0 h-px w-full bg-zinc-200" />
               {i === active && (
-                <motion.span
+                <span
                   key={`${active}-${paused}`}
                   className="absolute left-0 bottom-0 h-px w-full bg-zinc-950 origin-left"
-                  initial={{ scaleX: paused ? 1 : 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: paused ? 0 : 3.8, ease: "linear" }}
+                  style={paused ? undefined : { animation: "grow-x 3.8s linear" }}
                 />
               )}
             </button>
@@ -391,10 +368,10 @@ export function ProjectShowcase({ project, href, priority }: { project: Project;
 }
 
 /** Showcase + title row, used on the homepage and the projects index. */
-export function FeaturedProject({ project, index, priority }: { project: Project; index?: number; priority?: boolean }) {
+export function FeaturedProject({ project, index }: { project: Project; index?: number }) {
   return (
     <article className="group">
-      <ProjectShowcase project={project} href={`/projects/${project.id}`} priority={priority} />
+      <ProjectShowcase project={project} href={`/projects/${project.id}`} />
       <Reveal className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 mt-7">
         <div className="max-w-lg">
           <div className="flex items-baseline gap-3">
@@ -484,14 +461,25 @@ export function SiteFooter() {
           </div>
         </div>
 
+        <nav aria-label="Services" className={`border-t ${LINE} px-6 sm:px-10 lg:px-14 py-6 flex flex-wrap justify-center sm:justify-start gap-x-7 gap-y-2 text-sm text-zinc-500`}>
+          {serviceDetails.map((s) => (
+            <Link key={s.slug} href={`/services/${s.slug}`} className="hover:text-[#EB4A2B] transition-colors">
+              {s.title}
+            </Link>
+          ))}
+        </nav>
+
         <div className={`border-t ${LINE} px-6 sm:px-10 lg:px-14 py-8 flex flex-col sm:flex-row items-center justify-between gap-5`}>
           <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-7 gap-y-2 text-sm font-medium text-zinc-900">
             {[
               ["Home", "/"],
+              ["About", "/about"],
               ["Projects", "/projects"],
+              ["Case Studies", "/case-study"],
               ["Services", "/services"],
               ["Experience", "/experience"],
               ["Skills", "/skills"],
+              ["Roadmap", "/roadmap"],
               ["Blog", "/thoughts"],
               ["Contact", "/contact"],
             ].map(([label, href]) => (
@@ -548,19 +536,15 @@ export function FaqList({
                 <Plus className={`w-5 h-5 shrink-0 text-zinc-400 transition-transform duration-500 ${isOpen ? "rotate-45 text-zinc-950" : ""}`} />
               </button>
             </h3>
-            <AnimatePresence initial={false}>
-              {isOpen && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <p className="pb-6 pr-10 text-sm text-zinc-500 leading-relaxed max-w-2xl">{f.a}</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {/* Always in the HTML (collapsed, not unmounted) so search and AI crawlers can read every answer */}
+            <motion.div
+              initial={false}
+              animate={isOpen ? { height: "auto", opacity: 1, visibility: "visible" } : { height: 0, opacity: 0, transitionEnd: { visibility: "hidden" } }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <p className="pb-6 pr-10 text-sm text-zinc-500 leading-relaxed max-w-2xl">{f.a}</p>
+            </motion.div>
           </StaggerItem>
         );
       })}

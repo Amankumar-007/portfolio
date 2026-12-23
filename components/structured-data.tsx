@@ -1,161 +1,64 @@
-import React from 'react';
+import { JsonLd } from "@/components/seo/json-ld";
+import { SITE_URL, person, skillGroups } from "@/data/profile";
+import { sameAs } from "@/lib/schema";
 
-export const StructuredData = () => {
-    // 1. WebSite schema with SearchAction
-    const websiteSchema = {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "@id": "https://amankumarr.in/#website",
-        "name": "Aman Kumar Portfolio",
-        "url": "https://amankumarr.in",
-        "inLanguage": "en-US",
-        "description": "Expert Full Stack Developer and SaaS Solutions provider specializing in modern web applications.",
-        "publisher": {
-            "@id": "https://amankumarr.in/#person"
-        }
-    };
+const PERSON_ID = `${SITE_URL}/#person`;
 
-    // 2. Comprehensive Person schema
-    const personSchema = {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "@id": "https://amankumarr.in/#person",
-        "name": "Aman Kumar",
-        "givenName": "Aman",
-        "familyName": "Kumar",
-        "url": "https://amankumarr.in",
-        "email": "amanr3388@gmail.com",
-        "telephone": "+91 79067 53589",
-        "image": {
-            "@type": "ImageObject",
-            "url": "https://amankumarr.in/hero-portrait.webp",
-            "width": 1200,
-            "height": 1600
-        },
-        "jobTitle": "Full Stack Engineer",
-        "description": "Full Stack Engineer with 2+ years shipping production SaaS and AI applications. Expert in React, Next.js, Node.js, TypeScript, MongoDB, PostgreSQL, AWS, and LLM integration. Creator of SnippetsX (real-time code editor), TomatoAI (AI tools platform), and Awasdhara (real estate).",
-        "nationality": {
-            "@type": "Country",
-            "name": "India"
-        },
-        "address": {
-            "@type": "PostalAddress",
-            "addressLocality": "Delhi",
-            "addressCountry": "India"
-        },
-        "knowsAbout": [
-            "React", "Next.js", "Node.js", "Express", "TypeScript", "JavaScript",
-            "MongoDB", "PostgreSQL", "MySQL", "Redis", "SaaS Development",
-            "Full Stack Development", "Web Performance", "Docker", "AWS",
-            "REST APIs", "GraphQL", "WebSockets", "Tailwind CSS", "Git",
-            "JWT Authentication", "Stripe Integration", "LLM APIs",
-            "OpenAI Integration", "Claude Integration", "Prompt Engineering"
-        ],
-        "knowsLanguage": ["English", "Hindi"],
-        "sameAs": [
-            "https://github.com/Amankumar-007",
-            "https://www.linkedin.com/in/amankumarweb/",
-            "https://x.com/AmanCodex"
-        ],
-        "worksFor": {
-            "@type": "Organization",
-            "name": "StartupCoaching",
-            "url": "https://startupcoaching.in"
-        },
-        "alumniOf": [
-            {
-                "@type": "EducationalOrganization",
-                "name": "Dr. A.P.J. Abdul Kalam Technical University (AKTU)",
-                "educationDetails": {
-                    "degreeName": "Master of Computer Applications (MCA)"
-                }
-            },
-            {
-                "@type": "EducationalOrganization",
-                "name": "Dr. Bhimrao Ambedkar University, Agra",
-                "educationDetails": {
-                    "degreeName": "Bachelor of Computer Applications (BCA)"
-                }
-            },
-            {
-                "@type": "Organization",
-                "name": "Ninepages Techsolutions Pvt. Ltd.",
-                "url": "https://ninepagestech.com"
-            }
-        ],
-        "hasOccupation": {
-            "@type": "Occupation",
-            "name": "Full Stack Engineer",
-            "occupationLocation": {
-                "@type": "Country",
-                "name": "India"
-            },
-            "skills": "React, Next.js, Node.js, TypeScript, MongoDB, PostgreSQL, AWS, Docker, REST APIs, GraphQL, WebSockets, JWT, Stripe, LLM APIs"
-        },
-        "contactPoint": {
-            "@type": "ContactPoint",
-            "email": "amanr3388@gmail.com",
-            "telephone": "+91 79067 53589",
-            "contactType": "professional",
-            "availableLanguage": ["English", "Hindi"]
-        }
-    };
-
-    // 3. ProfessionalService schema
-    const serviceSchema = {
-        "@context": "https://schema.org",
-        "@type": "ProfessionalService",
-        "@id": "https://amankumarr.in/#service",
-        "name": "Aman Kumar — Full Stack Development Services",
-        "url": "https://amankumarr.in",
-        "description": "Professional Full Stack Development services specializing in SaaS platforms, React web apps, Node.js backends, and modern UI/UX.",
-        "provider": {
-            "@id": "https://amankumarr.in/#person"
-        },
-        "areaServed": "Worldwide",
-        "hasOfferCatalog": {
-            "@type": "OfferCatalog",
-            "name": "Development Services",
-            "itemListElement": [
-                {
-                    "@type": "Offer",
-                    "itemOffered": {
-                        "@type": "Service",
-                        "name": "SaaS Development",
-                        "description": "Build scalable SaaS platforms with subscription models, multi-tenancy, and analytics."
-                    }
-                },
-                {
-                    "@type": "Offer",
-                    "itemOffered": {
-                        "@type": "Service",
-                        "name": "Full Stack Web App Development",
-                        "description": "End-to-end web app development with React, Node.js, and MongoDB."
-                    }
-                },
-                {
-                    "@type": "Offer",
-                    "itemOffered": {
-                        "@type": "Service",
-                        "name": "Performance Optimization",
-                        "description": "Improve Lighthouse scores, Core Web Vitals, and SEO for existing web apps."
-                    }
-                }
-            ]
-        }
-    };
-
-    const schemas = [websiteSchema, personSchema, serviceSchema];
-
-    return (
-        <>
-            {schemas.map((schema, i) => (
-                <script
-                    key={i}
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-                />
-            ))}
-        </>
-    );
+/**
+ * Site-wide entity graph: who this is, what the site is, and what is on offer.
+ * One @graph with stable @ids; page-level schema only references these nodes.
+ */
+const graph = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: person.name,
+      alternateName: ["Aman Kumar Portfolio", "amankumarr.in"],
+      url: SITE_URL,
+      inLanguage: "en",
+      publisher: { "@id": PERSON_ID },
+    },
+    {
+      "@type": "Person",
+      "@id": PERSON_ID,
+      name: person.name,
+      givenName: "Aman",
+      familyName: "Kumar",
+      alternateName: "AmanCodex",
+      url: SITE_URL,
+      email: `mailto:${person.email}`,
+      telephone: person.phone,
+      image: { "@type": "ImageObject", url: `${SITE_URL}${person.image}`, width: 1200, height: 1600 },
+      jobTitle: person.role,
+      description: person.summary,
+      address: { "@type": "PostalAddress", addressLocality: "Delhi", addressCountry: "IN" },
+      nationality: { "@type": "Country", name: "India" },
+      knowsLanguage: ["en", "hi"],
+      knowsAbout: [
+        ...Array.from(new Set(skillGroups.flatMap((g) => g.items.map((i) => i.name)))).filter((n) => n !== "VS Code"),
+        "Full stack development",
+        "SaaS development",
+        "CRM development",
+        "Real-time collaboration",
+        "Web scraping",
+        "Technical SEO",
+      ],
+      sameAs,
+      worksFor: { "@type": "Organization", name: "Startup Coaching", url: "https://startupcoaching.in" },
+      alumniOf: [
+        { "@type": "CollegeOrUniversity", name: "Dr. A.P.J. Abdul Kalam Technical University" },
+        { "@type": "CollegeOrUniversity", name: "Dr. Bhimrao Ambedkar University" },
+      ],
+      hasOccupation: {
+        "@type": "Occupation",
+        name: person.role,
+        occupationLocation: { "@type": "City", name: "Delhi" },
+        skills: "Next.js, React, TypeScript, Node.js, Python, FastAPI, PostgreSQL, MongoDB, Redis, Docker, AWS, LLM APIs",
+      },
+    },
+  ],
 };
+
+export const StructuredData = () => <JsonLd data={graph} />;

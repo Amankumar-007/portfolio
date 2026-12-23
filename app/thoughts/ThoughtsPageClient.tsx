@@ -6,11 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { PageShell, PageHero, Section, LINE } from "@/components/editorial/kit";
 import { Reveal, Stagger, StaggerItem, ImageReveal } from "@/components/motion/reveal";
 import { getAllThoughts } from "@/data/thoughts";
-
-export const postCovers: Record<string, string> = {
-  "building-snippetsx": "/shots/snippetsx-home.webp",
-  "building-tomatoai": "/shots/tomatoai-home.webp",
-};
+import { postCovers } from "@/data/post-covers";
 
 export default function ThoughtsPageClient() {
   const [lead, ...rest] = getAllThoughts();
@@ -19,7 +15,7 @@ export default function ThoughtsPageClient() {
     <PageShell>
       <PageHero
         eyebrow="Journal"
-        title={"Notes &\nThoughts."}
+        title={"Engineering\nBlog."}
         intro="Short write-ups on building products, shipping on a team and what I learn along the way."
       />
 
@@ -30,7 +26,7 @@ export default function ThoughtsPageClient() {
               {postCovers[lead.id] ? (
                 <Image
                   src={postCovers[lead.id]}
-                  alt=""
+                  alt={`Screenshot for ${lead.title}`}
                   fill
                   priority
                   sizes="(max-width: 768px) 100vw, 520px"

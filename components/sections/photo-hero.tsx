@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowDown, Flame } from "lucide-react";
 import { ContactMorph } from "@/components/contact-morph";
-import { RevealText, EASE_OUT } from "@/components/motion/reveal";
+import { RevealText } from "@/components/motion/reveal";
 
 /** Warm photo-studio backdrop, shared with the inner page heroes. Pure gradients: no blur filters to repaint. */
 export function WarmBackdrop() {
@@ -35,22 +35,16 @@ export default function PhotoHero({ onNavigate }: { onNavigate: (id: string) => 
       {/* Portrait. Centring lives on the wrapper; framer-motion owns the inner transforms */}
       <div className="absolute inset-x-0 bottom-0 h-[74%] sm:h-[80%] lg:h-[86%] flex justify-center -z-10 pointer-events-none">
         <motion.div style={{ y: portraitY, scale: portraitScale }} className="relative h-full aspect-[1260/1084] shrink-0 origin-bottom will-change-transform">
-          <motion.div
-            initial={{ opacity: 0, scale: 1.05, y: 30 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 1.3, ease: EASE_OUT }}
-            className="absolute inset-0 origin-bottom"
-          >
+          <div className="hero-portrait absolute inset-0 origin-bottom">
             <Image
               src="/hero-portrait-bw.webp"
               alt="Aman Kumar, full stack engineer"
               fill
               priority
               sizes="(max-width: 640px) 160vw, 75vw"
-              quality={90}
               className="object-contain object-bottom [filter:brightness(0.9)_contrast(1.1)]"
             />
-          </motion.div>
+          </div>
         </motion.div>
       </div>
 
@@ -59,11 +53,9 @@ export default function PhotoHero({ onNavigate }: { onNavigate: (id: string) => 
       <div className="absolute inset-x-0 bottom-0 h-[55%] -z-10 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
 
       <div className="relative h-full max-w-[1440px] mx-auto px-5 sm:px-12 lg:px-24 xl:px-32 flex flex-col">
-        <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.5, ease: EASE_OUT }}
-          className="relative z-30 hidden md:flex items-center justify-between pt-5 h-[68px]"
+        <div
+          style={{ "--rise": "-12px", animationDelay: "0.3s" } as CSSProperties}
+          className="hero-rise relative z-30 hidden md:flex items-center justify-between pt-5 h-[68px]"
         >
           <button
             onClick={() => onNavigate("hero")}
@@ -77,22 +69,20 @@ export default function PhotoHero({ onNavigate }: { onNavigate: (id: string) => 
 
           {/* Morphs into a contact form; absolutely placed so it can grow without moving the bar */}
           <ContactMorph className="absolute right-0 top-[22px] z-30" />
-        </motion.div>
+        </div>
 
         <motion.div style={{ y: copyY }} className="relative mt-auto pb-10 sm:pb-14 lg:pb-16 will-change-transform">
           <RevealText
             as="h1"
             immediate
-            delay={0.3}
+            delay={0.1}
             text={"Building Digital\nProducts."}
             className="text-white font-semibold tracking-[-0.045em] leading-[0.95] text-[clamp(3rem,7vw,7.25rem)] lg:whitespace-nowrap drop-shadow-[0_2px_24px_rgba(0,0,0,0.25)]"
           />
 
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.7, ease: EASE_OUT }}
-            className="mt-6 lg:mt-0 lg:absolute lg:right-0 lg:bottom-[4.5rem] max-w-[320px]"
+          <div
+            style={{ animationDelay: "0.35s" }}
+            className="hero-rise mt-6 lg:mt-0 lg:absolute lg:right-0 lg:bottom-[4.5rem] max-w-[320px]"
           >
             <p className="text-white/90 text-lg sm:text-xl font-medium leading-snug tracking-tight">
               Full stack engineer shipping SaaS &amp; AI products used by 10K+ people every month.
@@ -101,10 +91,10 @@ export default function PhotoHero({ onNavigate }: { onNavigate: (id: string) => 
               onClick={() => onNavigate("about")}
               className="mt-6 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/60 hover:text-white transition-colors cursor-pointer"
             >
-              <ArrowDown className="w-3.5 h-3.5 animate-bounce" />
+              <ArrowDown className="w-3.5 h-3.5 animate-bounce [animation-iteration-count:6]" />
               Scroll to explore
             </button>
-          </motion.div>
+          </div>
         </motion.div>
       </div>
     </section>

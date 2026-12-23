@@ -1,4 +1,4 @@
-import { SITE_URL, person, socials, experience, credentials, skillGroups, faqs, services } from "@/data/profile";
+import { SITE_URL, person, socials, experience, credentials, skillGroups, faqs, serviceDetails } from "@/data/profile";
 import { getAllProjects } from "@/data/projects";
 import { getAllThoughts } from "@/data/thoughts";
 
@@ -45,7 +45,7 @@ export function GET() {
     "",
     "## Services",
     "",
-    ...services.map((s) => `- ${s.title.replace(/\.$/, "")}: ${s.text}`),
+    ...serviceDetails.map((s) => `- [${s.title}](${SITE_URL}/services/${s.slug}): ${s.summary}`),
     "",
     "## Skills",
     "",
@@ -63,6 +63,11 @@ export function GET() {
     `- [Skills](${SITE_URL}/skills)`,
     `- [About](${SITE_URL}/about)`,
     `- [Contact](${SITE_URL}/contact)`,
+    "",
+    "## Optional",
+    "",
+    `- [Full text of services, case studies and posts](${SITE_URL}/llms-full.txt)`,
+    `- [Blog RSS feed](${SITE_URL}/feed.xml)`,
     "",
     "## Writing",
     "",

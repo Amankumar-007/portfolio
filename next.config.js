@@ -52,6 +52,40 @@ const nextConfig = {
 
 
 
+  async redirects() {
+    // Old numbered project URLs -> readable ones. Keep these: search engines and old links still use them.
+    const projects = {
+      'project-1': 'ecommerce-website',
+      'project-2': 'real-estate-marketplace',
+      'project-3': 'learning-management-system',
+      'project-4': 'employee-management-system',
+      'project-5': 'tomatoai',
+      'project-6': 'restaurant-ordering-app',
+      'project-7': 'restaurant-reservation-system',
+      'project-8': 'type-riser',
+      'project-9': 'snippetsx',
+      'project-10': 'awasdhara',
+      'project-11': 'twofloww',
+      'project-12': 'plotmint',
+    };
+    return [
+      // One canonical host, so www doesn't compete with the bare domain
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.amankumarr.in' }],
+        destination: 'https://amankumarr.in/:path*',
+        permanent: true,
+      },
+      { source: '/projects/featured', destination: '/projects', permanent: true },
+      { source: '/blog', destination: '/thoughts', permanent: true },
+      ...Object.entries(projects).map(([from, to]) => ({
+        source: `/projects/${from}`,
+        destination: `/projects/${to}`,
+        permanent: true,
+      })),
+    ];
+  },
+
   // Performance & Security headers
   async headers() {
     return [
