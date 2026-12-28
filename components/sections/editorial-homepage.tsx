@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ArrowLeft, Trophy } from "lucide-react";
 import PhotoHero from "@/components/sections/photo-hero";
+import Showreel from "@/components/sections/showreel";
 import { Reveal, ScrollWords, Stagger, StaggerItem, ImageReveal } from "@/components/motion/reveal";
 import { useSmoothScroll } from "@/components/motion/smooth-scroll";
 import { Section, Heading, Pill, LineArt, FeaturedProject, PageShell, FaqList, LINE } from "@/components/editorial/kit";
@@ -32,6 +33,7 @@ export default function EditorialHomepage() {
   return (
     <PageShell>
       <PhotoHero onNavigate={goTo} />
+      <Showreel />
 
       {/* ABOUT */}
       <Section id="about" label="About">

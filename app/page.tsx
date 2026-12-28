@@ -1,7 +1,7 @@
 import { buildMetadata } from "@/lib/seo";
 import { pageSeo } from "@/data/seo";
 import { JsonLd } from "@/components/seo/json-ld";
-import { faqSchema, webPageSchema } from "@/lib/schema";
+import { faqSchema, showreelSchema, webPageSchema } from "@/lib/schema";
 import { faqs } from "@/data/profile";
 import EditorialHomepage from "@/components/sections/editorial-homepage";
 
@@ -15,6 +15,7 @@ export default function Home() {
         data={[
           webPageSchema("/", seo, "WebPage"),
           faqSchema(faqs),
+          showreelSchema(),
         ]}
       />
       <EditorialHomepage />

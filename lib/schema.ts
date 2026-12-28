@@ -13,6 +13,18 @@ const PERSON_REF = { "@id": `${SITE_URL}/#person` };
 const SITE_REF = { "@id": `${SITE_URL}/#website` };
 const CTX = { "@context": "https://schema.org" };
 
+export const showreelSchema = () => ({
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  name: "Aman Kumar showreel",
+  description: "A 41-second showreel of Aman Kumar's work across websites, apps, AI, SaaS, graphic design and motion.",
+  thumbnailUrl: [`${SITE_URL}/reel/poster.jpg`],
+  contentUrl: `${SITE_URL}/reel/reel-1080.mp4`,
+  uploadDate: "2026-12-28T00:00:00+05:30",
+  duration: "PT41S",
+  creator: { "@id": `${SITE_URL}/#person` },
+});
+
 export const breadcrumbSchema = (items: { name: string; path: string }[]) => ({
   ...CTX,
   "@type": "BreadcrumbList",

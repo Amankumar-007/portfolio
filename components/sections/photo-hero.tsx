@@ -88,7 +88,7 @@ export default function PhotoHero({ onNavigate }: { onNavigate: (id: string) => 
               Full stack engineer shipping SaaS &amp; AI products used by 10K+ people every month.
             </p>
             <button
-              onClick={() => onNavigate("about")}
+              onClick={() => onNavigate("reel")}
               className="mt-6 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/60 hover:text-white transition-colors cursor-pointer"
             >
               <ArrowDown className="w-3.5 h-3.5 animate-bounce [animation-iteration-count:6]" />

@@ -99,6 +99,11 @@ const nextConfig = {
           },
         ],
       },
+      // Showreel — a week, so replays and return visits don't download it again
+      {
+        source: '/reel/(.*)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],
+      },
       // Public images — long cache
       {
         source: '/images/(.*)',

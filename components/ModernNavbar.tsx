@@ -36,6 +36,7 @@ const moreItems: NavItem[] = [
 // Homepage sections, mapped to the label the closed pill shows while you're in them
 const SECTION_LABELS: Record<string, string> = {
   hero: "Home",
+  reel: "Showreel",
   about: "About",
   projects: "Work",
   services: "Services",
