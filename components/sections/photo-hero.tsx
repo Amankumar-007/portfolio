@@ -3,7 +3,7 @@
 import { useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowDown, Flame } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { ContactMorph } from "@/components/contact-morph";
 import { RevealText } from "@/components/motion/reveal";
 
@@ -59,11 +59,8 @@ export default function PhotoHero({ onNavigate }: { onNavigate: (id: string) => 
         >
           <button
             onClick={() => onNavigate("hero")}
-            className="flex items-center gap-2 text-white font-semibold text-[15px] tracking-tight cursor-pointer"
+            className="text-white font-semibold text-[17px] tracking-tight cursor-pointer"
           >
-            <span className="w-7 h-7 rounded-lg bg-white text-[#F05335] flex items-center justify-center">
-              <Flame className="w-4 h-4 fill-current" />
-            </span>
             Aman Kumar.
           </button>
 

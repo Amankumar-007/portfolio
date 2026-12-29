@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, type ElementType, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type ElementType, type CSSProperties, type ReactNode } from "react";
 import {
   motion,
   useMotionValue,
@@ -79,8 +79,8 @@ export function Stagger({ children, className, gap = 0.08 }: { children: ReactNo
   );
 }
 
-export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={`rv-item ${className ?? ""}`}>{children}</div>;
+export function StaggerItem({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  return <div style={style} className={`rv-item ${className ?? ""}`}>{children}</div>;
 }
 
 /**

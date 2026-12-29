@@ -1,3 +1,4 @@
+import type { Reel } from "@/data/reels";
 import { SITE_URL, person, socials } from "@/data/profile";
 import type { Project } from "@/data/projects";
 import type { Thought } from "@/data/thoughts";
@@ -23,6 +24,27 @@ export const showreelSchema = () => ({
   uploadDate: "2026-12-28T00:00:00+05:30",
   duration: "PT41S",
   creator: { "@id": `${SITE_URL}/#person` },
+});
+
+/** The reels page: every edit as a VideoObject. */
+export const reelListSchema = (reels: Reel[]) => ({
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  itemListElement: reels.map((r, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    item: {
+      "@type": "VideoObject",
+      name: `${r.title} (${r.client})`,
+      description: r.about,
+      url: `${SITE_URL}/reels#${r.id}`,
+      thumbnailUrl: [`${SITE_URL}${r.poster}`],
+      contentUrl: `${SITE_URL}${r.src}`,
+      uploadDate: "2026-12-29T00:00:00+05:30",
+      duration: `PT${r.duration}S`,
+      creator: PERSON_REF,
+    },
+  })),
 });
 
 export const breadcrumbSchema = (items: { name: string; path: string }[]) => ({

@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import Image from "next/image";
 import { motion, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
-import { Maximize, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Play } from "lucide-react";
+import { Pill } from "@/components/editorial/kit";
+import { VideoBar } from "@/components/video/video-bar";
 import { Reveal } from "@/components/motion/reveal";
 
 const DURATION = 41;
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-type IOSVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 
 /**
  * Showreel. A silent preview loops while it's on screen; Play swaps in the full reel with sound.
@@ -19,15 +19,12 @@ export default function Showreel() {
   const section = useRef<HTMLElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLVideoElement>(null);
-  const reel = useRef<IOSVideo>(null);
-  const bar = useRef<HTMLInputElement>(null);
-  const time = useRef<HTMLSpanElement>(null);
+  const reel = useRef<HTMLVideoElement>(null);
   const hideTimer = useRef(0);
 
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const [muted, setMuted] = useState(false);
   const [controls, setControls] = useState(true);
   const [previewOn, setPreviewOn] = useState(false);
 
@@ -85,26 +82,6 @@ export default function Showreel() {
     } else v.pause();
   };
 
-  const paint = () => {
-    const v = reel.current;
-    if (!v) return;
-    if (bar.current) {
-      bar.current.value = String(v.currentTime);
-      bar.current.style.setProperty("--p", `${(v.currentTime / (v.duration || DURATION)) * 100}%`);
-    }
-    if (time.current) time.current.textContent = clock(v.currentTime);
-  };
-
-  // Smooth progress: written straight to the DOM, no re-render per frame
-  useEffect(() => {
-    if (!playing) return;
-    let id = requestAnimationFrame(function tick() {
-      paint();
-      id = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [playing]);
-
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     if (started) wake();
     if (e.pointerType !== "mouse" || playing) return;
@@ -117,12 +94,6 @@ export default function Showreel() {
     y.set(0);
   };
 
-  const fullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (frame.current?.requestFullscreen) frame.current.requestFullscreen().catch(() => {});
-    else reel.current?.webkitEnterFullscreen?.(); // iPhone
-  };
-
   const finish = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (reel.current) reel.current.currentTime = 0;
@@ -131,7 +102,6 @@ export default function Showreel() {
   };
 
   const showBar = started && (controls || !playing);
-  const icon = "w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition-colors cursor-pointer shrink-0";
 
   return (
     <section ref={section} id="reel" className="scroll-mt-6 border-b border-zinc-200/80 bg-white px-3 sm:px-6 pt-10 pb-12 sm:pt-16 sm:pb-20">
@@ -154,13 +124,11 @@ export default function Showreel() {
             ref={reel}
             playsInline
             preload="none"
-            muted={muted}
             aria-label="Aman Kumar showreel"
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
             onWaiting={() => setWaiting(true)}
             onPlaying={() => setWaiting(false)}
-            onSeeked={paint}
             onEnded={finish}
             className={`absolute inset-0 w-full h-full object-contain bg-black transition-opacity duration-500 ${started ? "opacity-100" : "opacity-0"}`}
           />
@@ -196,46 +164,15 @@ export default function Showreel() {
             {waiting && playing && <span className="absolute left-1/2 top-1/2 w-10 h-10 -ml-5 -mt-5 rounded-full border-2 border-white/30 border-t-white animate-spin" />}
           </button>
 
-          {/* Controls */}
-          <div
-            className={`absolute inset-x-2.5 sm:inset-x-5 bottom-2.5 sm:bottom-5 flex items-center gap-1.5 sm:gap-3 rounded-full bg-zinc-950/80 border border-white/10 p-1 sm:p-1.5 pr-2 transition duration-300 ${
-              showBar ? "opacity-100" : "opacity-0 translate-y-3 pointer-events-none invisible"
-            }`}
-          >
-            <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className={icon}>
-              {playing ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
-            </button>
-            <span ref={time} className="text-xs font-medium text-white tabular-nums w-7 shrink-0">0:00</span>
-            <input
-              ref={bar}
-              type="range"
-              min={0}
-              max={DURATION}
-              step={0.1}
-              defaultValue={0}
-              aria-label="Seek"
-              onChange={(e) => {
-                if (reel.current) reel.current.currentTime = Number(e.target.value);
-                wake();
-              }}
-              className="reel-range flex-1 min-w-0"
-            />
-            <button type="button" onClick={() => setMuted((m) => !m)} aria-label={muted ? "Unmute" : "Mute"} className={icon}>
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
-            <button type="button" onClick={fullscreen} aria-label="Full screen" className={icon}>
-              <Maximize className="w-4 h-4" />
-            </button>
-          </div>
+          <VideoBar video={reel} frame={frame} duration={DURATION} visible={showBar} onToggle={toggle} onActivity={wake} />
         </div>
       </motion.div>
 
       <Reveal y={16} className="mx-auto max-w-[min(1320px,142svh)] mt-6 sm:mt-8 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.03em] text-zinc-950">Everything I do, in {DURATION} seconds.</h2>
-        <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#EB4A2B]" />
-          Code, design &amp; motion
-        </p>
+        <Pill href="/reels" variant="outline">
+          All reels
+        </Pill>
       </Reveal>
     </section>
   );

@@ -12,6 +12,7 @@ export const usePageTransition = () => useContext(TransitionContext);
 const LABELS: Record<string, string> = {
   "/": "Home",
   "/projects": "Projects",
+  "/reels": "Reels",
   "/services": "Services",
   "/experience": "Experience",
   "/career": "Career",

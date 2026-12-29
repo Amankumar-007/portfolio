@@ -34,6 +34,12 @@ export const pageSeo = {
       "12 full stack projects by Aman Kumar: SnippetsX (10K+ monthly users), TomatoAI, the Awasdhara real estate CRM, PlotMint and more, built with Next.js and Python.",
     keywords: ["full stack developer portfolio", "Next.js projects", "React projects", "AI projects portfolio", "SaaS portfolio", "MERN stack projects", "FastAPI projects", "web developer portfolio India"],
   },
+  "/reels": {
+    title: "Reels & Motion Design Edits | Aman Kumar",
+    description:
+      "Watch reels, ads and launch films edited by Aman Kumar for Twofloww, Awas Dhara and TomatoAI: kinetic type, character animation, UI motion and brand films.",
+    keywords: ["Aman Kumar reels", "motion design portfolio", "Instagram reel editor India", "video editor Delhi", "kinetic typography reel", "product launch video", "real estate video ad", "brand film animation"],
+  },
   "/case-study": {
     title: "Full Stack Case Studies: SaaS, AI & CRM | Aman Kumar",
     description:

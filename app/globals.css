@@ -214,6 +214,9 @@ body {
   to { transform: scale(1.4); opacity: 0; }
 }
 .reel-pulse { animation: reel-pulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.theatre { animation: theatre-in 0.35s ease-out; }
+.theatre::backdrop { background: transparent; }
+@keyframes theatre-in { from { opacity: 0; transform: scale(1.02); } }
 .reel-range { --p: 0%; appearance: none; height: 20px; background: transparent; cursor: pointer; }
 .reel-range::-webkit-slider-runnable-track { height: 3px; border-radius: 9px; background: linear-gradient(to right, #EB4A2B var(--p), rgba(255, 255, 255, 0.25) var(--p)); }
 .reel-range::-moz-range-track { height: 3px; border-radius: 9px; background: linear-gradient(to right, #EB4A2B var(--p), rgba(255, 255, 255, 0.25) var(--p)); }

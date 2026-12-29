@@ -475,6 +475,7 @@ export function SiteFooter() {
               ["Home", "/"],
               ["About", "/about"],
               ["Projects", "/projects"],
+              ["Reels", "/reels"],
               ["Case Studies", "/case-study"],
               ["Services", "/services"],
               ["Experience", "/experience"],

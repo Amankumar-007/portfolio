@@ -19,6 +19,7 @@ interface NavItem {
 const mainItems: NavItem[] = [
   { id: "hero", title: "Home", href: "/#hero", isSection: true },
   { id: "projects", title: "Projects", href: "/projects", isSection: false },
+  { id: "reels", title: "Reels", href: "/reels", isSection: false },
   { id: "services", title: "Services", href: "/services", isSection: false },
   { id: "experience", title: "Experience", href: "/experience", isSection: false },
   { id: "thoughts", title: "Thoughts", href: "/thoughts", isSection: false },
